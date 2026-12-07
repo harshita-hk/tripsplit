@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { mapBox } from '@/components/shared/ui'
 import type { TravelMode } from '@/lib/data'
 import { geocode, type LatLng } from '@/lib/geo/geocode'
 import { RouteMap } from './RouteMap'
@@ -39,6 +40,6 @@ export function RouteMapSection({ stops }: { stops: SectionStop[] }) {
     lng: s.lng ?? found[s.name]?.lng ?? null,
     mode_from_prev: s.modeFromPrev,
   }))
-  if (key && mapped.every((s) => s.lat === null)) return <Skeleton className="h-56 w-full rounded-lg" />
+  if (key && mapped.every((s) => s.lat === null)) return <Skeleton className={`${mapBox} rounded-lg`} />
   return <RouteMap stops={mapped} />
 }

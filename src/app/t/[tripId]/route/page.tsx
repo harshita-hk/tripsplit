@@ -92,49 +92,52 @@ export default function RoutePage() {
         )}
       </PageHeader>
 
-      {stops.length > 0 && (
-        <div className="w-full max-w-2xl">
-          <RouteMapSection stops={stops} />
-        </div>
-      )}
+      {/* phones: map above the timeline; desktop: timeline left, map sticky on the right */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+        {stops.length > 0 && (
+          <div className="w-full max-w-2xl lg:sticky lg:top-6 lg:order-2">
+            <RouteMapSection stops={stops} />
+          </div>
+        )}
 
-      {query.isPending ? (
-        <ListSkeleton rows={5} />
-      ) : query.isError ? (
-        <ErrorState onRetry={() => query.refetch()} />
-      ) : stops.length === 0 ? (
-        <EmptyState Icon={MapPin} title="No stops yet" text="The route appears here." />
-      ) : (
-        <DndContext id="route" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-          <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <div className="w-full max-w-2xl">
-              {stops.map((stop, i) => {
-                const end = i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : null
-                return (
-                  <Fragment key={stop.id}>
-                    {i > 0 && (
-                      <LegConnector
-                        mode={stop.modeFromPrev}
-                        from={stops[i - 1].name}
-                        to={stop.name}
+        {query.isPending ? (
+          <ListSkeleton rows={5} />
+        ) : query.isError ? (
+          <ErrorState onRetry={() => query.refetch()} />
+        ) : stops.length === 0 ? (
+          <EmptyState Icon={MapPin} title="No stops yet" text="The route appears here." />
+        ) : (
+          <DndContext id="route" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+              <div className="w-full max-w-2xl">
+                {stops.map((stop, i) => {
+                  const end = i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : null
+                  return (
+                    <Fragment key={stop.id}>
+                      {i > 0 && (
+                        <LegConnector
+                          mode={stop.modeFromPrev}
+                          from={stops[i - 1].name}
+                          to={stop.name}
+                          readOnly={readOnly}
+                          onPickMode={() => setModeFor(stop)}
+                          onInsert={() => insertAt(i)}
+                        />
+                      )}
+                      <StopCard
+                        stop={stop}
+                        end={end}
                         readOnly={readOnly}
-                        onPickMode={() => setModeFor(stop)}
-                        onInsert={() => insertAt(i)}
+                        onEdit={() => setDraft({ kind: 'edit', stop, removable: end === null, hasLeg: i > 0 })}
                       />
-                    )}
-                    <StopCard
-                      stop={stop}
-                      end={end}
-                      readOnly={readOnly}
-                      onEdit={() => setDraft({ kind: 'edit', stop, removable: end === null, hasLeg: i > 0 })}
-                    />
-                  </Fragment>
-                )
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
-      )}
+                    </Fragment>
+                  )
+                })}
+              </div>
+            </SortableContext>
+          </DndContext>
+        )}
+      </div>
 
       {draft && (
         <StopSheet tripId={tripId} draft={draft} onClose={() => setDraft(null)} onInserted={renormaliseIfTight} />

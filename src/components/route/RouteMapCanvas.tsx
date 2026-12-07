@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { mapBox } from '@/components/shared/ui'
 import type { TravelMode } from '@/lib/data'
 import { spreadOffsets } from '@/lib/geo/spread'
 import { MapUnavailable, type MapStop } from './RouteMap'
@@ -77,7 +78,7 @@ export default function RouteMapCanvas({ stops }: { stops: Located[] }) {
 
   return (
     // isolate keeps Leaflet's high z-indexes below the tab bar and sheets
-    <div className="relative isolate z-0 h-56 w-full overflow-hidden rounded-lg border">
+    <div className={`${mapBox} relative isolate z-0 overflow-hidden rounded-lg border`}>
       <MapContainer
         center={[stops[0].lat, stops[0].lng]}
         zoom={6}

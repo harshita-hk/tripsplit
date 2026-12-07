@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { MapPinOff } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { mapBox } from '@/components/shared/ui'
 import type { TravelMode } from '@/lib/data'
 
 export type MapStop = {
@@ -16,12 +17,12 @@ export type MapStop = {
 // Leaflet touches `window` on import, so the canvas is client-only.
 const RouteMapCanvas = dynamic(() => import('./RouteMapCanvas'), {
   ssr: false,
-  loading: () => <Skeleton className="h-56 w-full rounded-lg" />,
+  loading: () => <Skeleton className={`${mapBox} rounded-lg`} />,
 })
 
 export function MapUnavailable({ reason }: { reason: string }) {
   return (
-    <div className="flex h-56 w-full flex-col items-center justify-center gap-1 rounded-lg border bg-muted text-center">
+    <div className={`${mapBox} flex flex-col items-center justify-center gap-1 rounded-lg border bg-muted text-center`}>
       <MapPinOff className="size-6 text-muted-foreground" />
       <p className="font-bold">Map unavailable</p>
       <p className="px-6 text-xs text-muted-foreground">{reason}</p>
