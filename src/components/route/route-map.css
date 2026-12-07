@@ -1,0 +1,38 @@
+.route-map {
+  background: var(--muted);
+  font-family: inherit;
+}
+
+.dark .route-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.7);
+}
+
+.route-pin span {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--card);
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.route-map .leaflet-tooltip,
+.route-map .leaflet-control-attribution,
+.route-map .leaflet-bar a {
+  border-color: var(--border);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.route-map .leaflet-tooltip::before {
+  display: none;
+}
+
+.route-map .leaflet-control-attribution a {
+  color: var(--accent-text);
+}
