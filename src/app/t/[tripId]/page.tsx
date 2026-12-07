@@ -13,7 +13,7 @@ import { dayNumber, formatRange, todayLocal } from '@/components/shared/dates'
 import { MODE_META } from '@/components/shared/meta'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
-import { card } from '@/components/shared/ui'
+import { accentCta, card } from '@/components/shared/ui'
 import { InviteCard, shareInvite } from '@/components/trip/InviteCard'
 import { useActivity, useExpenses, usePayments, useStops, useTrip } from '@/hooks/useTrip'
 import { netBalances } from '@/lib/money/balances'
@@ -96,6 +96,13 @@ export default function TripHome() {
               </div>
             </section>
 
+            {/* in the page flow on mobile, so it never covers an amount the way a floating button did */}
+            {!closed && (
+              <Button className={`${accentCta} shrink-0 lg:hidden`} onClick={() => setAdding(true)}>
+                <Plus /> Add expense
+              </Button>
+            )}
+
             <section>
               <h2 className="mb-2 font-extrabold">Balances</h2>
               <BalanceList trip={trip} members={members} expenses={list} meId={me.id} payments={paid} />
@@ -165,15 +172,6 @@ export default function TripHome() {
         </div>
       )}
 
-      {!closed && (
-        <Button
-          aria-label="Add expense"
-          className="fixed right-5 bottom-24 z-40 size-14 rounded-full bg-accent text-accent-foreground shadow-xl hover:bg-accent/85 lg:hidden"
-          onClick={() => setAdding(true)}
-        >
-          <Plus className="size-7" />
-        </Button>
-      )}
       {adding && (
         <ExpenseSheet trip={trip} members={members} me={me} expense={null} onClose={() => setAdding(false)} />
       )}
