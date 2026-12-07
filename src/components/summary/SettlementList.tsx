@@ -39,15 +39,17 @@ export function SettlementList({
             const to = byId.get(t.to)
             if (!from || !to) return null
             return (
-              <li key={`${t.from}-${t.to}`} className="flex flex-wrap items-center gap-2 py-3">
-                <MemberAvatar name={from.name} color={from.color} className="size-8" />
-                <ArrowRight className="size-4 text-muted-foreground" />
-                <MemberAvatar name={to.name} color={to.color} className="size-8" />
-                <span className="min-w-0 flex-1 font-semibold">
-                  {from.name} pays {to.name}
-                </span>
-                <span className="font-extrabold text-accent-text">{formatMoney(t.amount, currency)}</span>
-                <div className="w-full">
+              <li key={`${t.from}-${t.to}`} className="flex flex-col gap-2 py-3">
+                <div className="flex items-center gap-2">
+                  <MemberAvatar name={from.name} color={from.color} className="size-8" />
+                  <ArrowRight className="size-4 text-muted-foreground" />
+                  <MemberAvatar name={to.name} color={to.color} className="size-8" />
+                  <span className="min-w-0 flex-1 font-semibold">
+                    {from.name} pays {to.name}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-extrabold text-accent-text">{formatMoney(t.amount, currency)}</span>
                   <MarkPaidButton
                     transfer={t}
                     payeeName={to.name}
