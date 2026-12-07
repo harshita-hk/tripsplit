@@ -8,7 +8,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/shared/Field'
-import { card, cta, field } from '@/components/shared/ui'
+import { accentCta, card, cta, field } from '@/components/shared/ui'
 import { repo } from '@/lib/data'
 
 const NAME_KEY = 'tripsplit.name'
@@ -91,6 +91,9 @@ export default function Landing() {
           <p className="mt-2 text-muted-foreground">
             Multi-stop routes, late joiners and the fewest settle-up payments — all in one shared link.
           </p>
+          <Button disabled={busy} onClick={openDemo} className={`${accentCta} mt-4 w-full lg:w-auto lg:px-6`}>
+            {busy ? 'Opening demo…' : 'Try the demo trip — no sign-up'}
+          </Button>
         </div>
 
         <div className="flex flex-col gap-4">
@@ -162,14 +165,6 @@ export default function Landing() {
               Have a code? Join a trip
             </Button>
           )}
-          <button
-            type="button"
-            disabled={busy}
-            onClick={openDemo}
-            className="py-1 text-center text-sm font-semibold text-accent-text disabled:opacity-60"
-          >
-            {busy ? 'Opening demo…' : 'Try the Rajasthan demo trip'}
-          </button>
         </div>
       </div>
     </main>
