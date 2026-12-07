@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import L from 'leaflet'
-import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet'
 import type { TravelMode } from '@/lib/data'
+import { spreadOffsets } from '@/lib/geo/spread'
 import { MapUnavailable, type MapStop } from './RouteMap'
 import 'leaflet/dist/leaflet.css'
 import './route-map.css'
@@ -19,13 +20,36 @@ const LINES: Record<TravelMode, { color: string; weight: number; dashArray?: str
   walk: { color: 'var(--chart-5)', weight: 3, dashArray: '1 7' },
 }
 
-const numberIcon = (n: number) =>
+const PIN = 24
+
+const numberIcon = (n: number, [dx, dy]: [number, number]) =>
   L.divIcon({
     className: 'route-pin',
     html: `<span>${n}</span>`,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    iconSize: [PIN, PIN],
+    iconAnchor: [PIN / 2 - dx, PIN / 2 - dy],
+    tooltipAnchor: [dx, dy],
   })
+
+/** Numbered pins, nudged apart at the current zoom so nearby stops do not hide each other. */
+function Pins({ stops }: { stops: Located[] }) {
+  const [zoom, setZoom] = useState<number | null>(null)
+  const map = useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
+  const offsets = spreadOffsets(
+    stops.map((s) => {
+      const { x, y } = map.project([s.lat, s.lng], zoom ?? map.getZoom())
+      return [x, y]
+    }),
+    PIN,
+  )
+  return stops.map((stop, i) => (
+    <Marker key={`${stop.id}-${i}`} position={[stop.lat, stop.lng]} icon={numberIcon(i + 1, offsets[i])} alt={stop.name}>
+      <Tooltip direction="top" offset={[0, -12]}>
+        {stop.name}
+      </Tooltip>
+    </Marker>
+  ))
+}
 
 function FitBounds({ stops }: { stops: Located[] }) {
   const map = useMap()
@@ -79,13 +103,8 @@ export default function RouteMapCanvas({ stops }: { stops: Located[] }) {
             />
           )
         })}
-        {stops.map((stop, i) => (
-          <Marker key={`${stop.id}-${i}`} position={[stop.lat, stop.lng]} icon={numberIcon(i + 1)} title={stop.name}>
-            <Tooltip direction="top" offset={[0, -12]}>
-              {stop.name}
-            </Tooltip>
-          </Marker>
-        ))}
+        {/* Pins first: it must be listening for zoom before FitBounds sets one */}
+        <Pins stops={stops} />
         <FitBounds stops={stops} />
       </MapContainer>
     </div>
