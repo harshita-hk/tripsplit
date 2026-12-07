@@ -47,3 +47,8 @@ next-env.d.ts
 # dev build dir and local agent config
 /.next-dev/
 /.claude/
+
+/test-results/
+/playwright-report/
+/.next-e2e/
+/e2e/.auth/
