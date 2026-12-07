@@ -52,7 +52,7 @@ To see collaboration, open the invite link from the People tab in another browse
 - **AI stop suggestions** (places, food, a travel tip) from Gemini. Optional: needs `GEMINI_API_KEY`. Without a key, or if the call fails, the card says suggestions are unavailable and everything else keeps working. No AI is involved in any money calculation.
 - **Activity feed** of who changed what.
 - **CSV export** of all expenses with each person's share.
-- **Installable web app** (PWA) from the start page. It does not work offline.
+- **Installable web app** (PWA). Browsers that support it offer **Install app** in the theme menu. Offline you get a "You're offline" page; trip data is never cached.
 - **Light and dark mode**, following the system or chosen by hand.
 - **Realtime sync** between everyone on the trip.
 
