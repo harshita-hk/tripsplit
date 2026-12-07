@@ -11,9 +11,26 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: "TripSplit",
   description: "Plan group trips together and split expenses fairly.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", media: "(prefers-color-scheme: light)" },
+      { url: "/icons/icon-dark-192.png", sizes: "192x192", media: "(prefers-color-scheme: dark)" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: { capable: true, title: "TripSplit", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f5fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f0d1f" },
+  ],
+};
 
 export default function RootLayout({
   children,
