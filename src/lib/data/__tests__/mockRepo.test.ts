@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest'
+import { netBalances } from '@/lib/money/balances'
+import { settle } from '@/lib/money/settlement'
+import { createMockRepo } from '../mockRepo'
+import type { ExpenseInput } from '../types'
+
+const input = (over: Partial<ExpenseInput> = {}): ExpenseInput => ({
+  id: null,
+  version: null,
+  title: 'Chai',
+  amount: 100,
+  category: 'food',
+  spentOn: '2026-12-02',
+  paidBy: 'm-aman',
+  splitType: 'equal',
+  isFixed: false,
+  shares: ['m-aman', 'm-riya', 'm-karan'].map((memberId) => ({ memberId, amount: 0 })),
+  ...over,
+})
+
+describe('mockRepo', () => {
+  it('seeds the Rajasthan trip with the expected balances', async () => {
+    const repo = createMockRepo(undefined)
+    const members = await repo.listMembers('demo')
+    const net = netBalances(members, await repo.listExpenses('demo'))
+    expect(Object.fromEntries(net)).toEqual({
+      'm-aman': 490000,
+      'm-riya': -170000,
+      'm-karan': -290000,
+      'm-neha': -30000,
+    })
+    expect(settle(net)).toHaveLength(3)
+  })
+
+  it('splits equally and rejects a stale version', async () => {
+    const repo = createMockRepo(undefined)
+    const id = await repo.saveExpense('demo', input())
+    const saved = (await repo.listExpenses('demo')).find((e) => e.id === id)!
+    expect(saved.shares.map((s) => s.amount).sort()).toEqual([33, 33, 34])
+    await repo.saveExpense('demo', input({ id, version: 1, title: 'Tea' }))
+    await expect(repo.saveExpense('demo', input({ id, version: 1 }))).rejects.toMatchObject({
+      code: 'conflict',
+    })
+  })
+
+  it('rejects exact shares that do not add up, and edits on a closed trip', async () => {
+    const repo = createMockRepo(undefined)
+    await expect(
+      repo.saveExpense('demo', input({ splitType: 'exact' })),
+    ).rejects.toMatchObject({ code: 'sum_mismatch' })
+    await repo.closeTrip('demo')
+    await expect(repo.saveExpense('demo', input())).rejects.toMatchObject({ code: 'trip_closed' })
+  })
+
+  it('creates a trip with two stops and keeps join idempotent', async () => {
+    const repo = createMockRepo(undefined)
+    const id = await repo.createTrip({
+      name: 'Goa',
+      origin: 'Pune',
+      destination: 'Goa',
+      startDate: '2026-12-10',
+      endDate: '2026-12-12',
+      currency: 'INR',
+      displayName: 'Aman',
+    })
+    expect((await repo.listStops(id)).map((s) => s.name)).toEqual(['Pune', 'Goa'])
+    const { joinCode } = (await repo.getTrip(id))!
+    expect(await repo.joinTrip(joinCode.toLowerCase(), 'Aman')).toBe(id)
+    expect(await repo.listMembers(id)).toHaveLength(1)
+  })
+
+  it('stops the last admin from stepping down', async () => {
+    const repo = createMockRepo(undefined)
+    await expect(repo.setMemberRole('m-aman', 'member')).rejects.toMatchObject({ code: 'invalid' })
+  })
+})

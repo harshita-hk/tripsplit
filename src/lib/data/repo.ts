@@ -1,0 +1,71 @@
+import type {
+  CreateTripInput,
+  ExpenseInput,
+  JoinPreview,
+  Role,
+  Stop,
+  StopInput,
+  Trip,
+  TripExpense,
+  TripMember,
+} from './types'
+
+export type RepoErrorCode =
+  | 'conflict'
+  | 'not_admin'
+  | 'ineligible'
+  | 'sum_mismatch'
+  | 'trip_closed'
+  | 'not_found'
+  | 'invalid'
+
+const MESSAGES: Record<RepoErrorCode, string> = {
+  conflict: 'Someone else just changed this — refreshed.',
+  not_admin: 'Only a trip admin can do that.',
+  ineligible: 'Someone selected was not on the trip that day. Ask an admin to include them.',
+  sum_mismatch: 'Shares do not add up to the total.',
+  trip_closed: 'This trip is closed. Reopen it to make changes.',
+  not_found: 'That item no longer exists.',
+  invalid: 'Please check the details and try again.',
+}
+
+export class RepoError extends Error {
+  constructor(
+    public code: RepoErrorCode,
+    message?: string,
+  ) {
+    super(message ?? MESSAGES[code])
+    this.name = 'RepoError'
+  }
+}
+
+/** Method names follow the database RPCs, so a Supabase implementation drops in here. */
+export interface TripRepo {
+  currentUserId(): Promise<string | null>
+  ensureUser(): Promise<string>
+  /** Calls `onChange` whenever data for the trip may have changed. Returns unsubscribe. */
+  subscribe(tripId: string, onChange: () => void): () => void
+
+  getTrip(tripId: string): Promise<Trip | null>
+  listMembers(tripId: string): Promise<TripMember[]>
+  listStops(tripId: string): Promise<Stop[]>
+  listExpenses(tripId: string): Promise<TripExpense[]>
+  previewJoin(code: string): Promise<JoinPreview | null>
+
+  createTrip(input: CreateTripInput): Promise<string>
+  joinTrip(code: string, displayName: string): Promise<string>
+
+  upsertStop(tripId: string, input: StopInput): Promise<Stop>
+  deleteStop(stopId: string): Promise<void>
+  renormaliseStops(tripId: string): Promise<void>
+
+  saveExpense(tripId: string, input: ExpenseInput): Promise<string>
+  deleteExpense(expenseId: string, version: number): Promise<void>
+
+  setMemberLeft(memberId: string, leftAt: string | null): Promise<void>
+  setMemberRole(memberId: string, role: Role): Promise<void>
+  addGuest(tripId: string, name: string, joinedAt: string): Promise<void>
+
+  closeTrip(tripId: string): Promise<void>
+  reopenTrip(tripId: string): Promise<void>
+}
