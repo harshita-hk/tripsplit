@@ -18,7 +18,7 @@ import type { TravelMode } from '@/lib/data'
 export const CATEGORY_META: Record<Category, { label: string; Icon: LucideIcon; color: string }> = {
   stay: { label: 'Stay', Icon: BedDouble, color: 'var(--chart-1)' },
   food: { label: 'Food', Icon: Utensils, color: 'var(--chart-2)' },
-  transport: { label: 'Travel', Icon: Car, color: 'var(--chart-3)' },
+  transport: { label: 'Transport', Icon: Car, color: 'var(--chart-3)' },
   activities: { label: 'Activities', Icon: Ticket, color: 'var(--chart-4)' },
   shopping: { label: 'Shopping', Icon: ShoppingBag, color: 'var(--chart-5)' },
   other: { label: 'Other', Icon: Ellipsis, color: 'var(--muted-foreground)' },
