@@ -27,7 +27,7 @@ export function StopCard({
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn('flex items-center gap-2 rounded-2xl border bg-card p-3', isDragging && 'relative z-10 shadow-xl')}
+      className={cn('flex items-center gap-2 rounded-lg border bg-card p-3', isDragging && 'relative z-10 shadow-xl')}
     >
       {fixed ? (
         <span className="flex size-9 items-center justify-center text-muted-foreground">
@@ -58,7 +58,7 @@ export function StopCard({
           type="button"
           onClick={onEdit}
           aria-label={`Edit ${stop.name}`}
-          className="flex size-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted"
+          className="flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
         >
           <Pencil className="size-4" />
         </button>

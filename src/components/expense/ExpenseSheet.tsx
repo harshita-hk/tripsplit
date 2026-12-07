@@ -177,11 +177,11 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
       </div>
 
       <label className="flex items-center gap-3 text-sm font-semibold">
-        <Checkbox checked={isFixed} onCheckedChange={(v) => setIsFixed(v === true)} className="size-5" />
+        <Checkbox checked={isFixed} onCheckedChange={(v) => setIsFixed(v === true)} className="size-5 rounded-[5px] dark:bg-transparent" />
         Fixed / booked in advance
       </label>
 
-      <div role="tablist" aria-label="Split type" className="grid grid-cols-2 rounded-2xl bg-muted p-1">
+      <div role="tablist" aria-label="Split type" className="grid grid-cols-2 rounded-lg bg-muted p-1">
         {(['equal', 'exact'] as const).map((type) => (
           <button
             key={type}
@@ -190,7 +190,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
             aria-selected={splitType === type}
             onClick={() => setSplitType(type)}
             className={cn(
-              'h-10 rounded-xl text-sm font-bold capitalize',
+              'h-10 rounded-md text-sm font-bold capitalize',
               splitType === type ? 'bg-card shadow-sm' : 'text-muted-foreground',
             )}
           >
@@ -240,7 +240,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
             <Button
               type="button"
               variant="destructive"
-              className="h-11 rounded-2xl font-bold"
+              className="h-11 rounded-lg font-bold"
               disabled={mutation.isPending}
               onClick={() => {
                 if (!window.confirm(`Delete “${expense.title}”?`)) return

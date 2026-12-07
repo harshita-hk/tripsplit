@@ -32,7 +32,7 @@ export default function ExpensesPage() {
       <PageHeader title="Expenses" subtitle={`${list.length} entries · ${formatMoney(total, trip.currency)}`}>
         {!closed && (
           <Button
-            className="h-9 rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/85"
+            className="h-9 rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/85"
             onClick={() => setEditing(null)}
           >
             <Plus /> Add

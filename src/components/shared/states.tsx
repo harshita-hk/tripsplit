@@ -15,7 +15,7 @@ export function EmptyState({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed bg-card px-6 py-10 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed bg-card px-6 py-10 text-center">
       <span className="mb-1 flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent-soft-fg">
         <Icon className="size-6" />
       </span>
@@ -40,7 +40,7 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-3" aria-busy aria-label="Loading">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-16 w-full rounded-2xl" />
+        <Skeleton key={i} className="h-16 w-full rounded-lg" />
       ))}
     </div>
   )

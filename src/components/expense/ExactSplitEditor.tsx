@@ -20,7 +20,7 @@ export function ExactInput({
       placeholder="0"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-10 w-24 rounded-xl bg-card text-right font-bold"
+      className="h-10 w-24 rounded-md bg-card text-right font-bold"
     />
   )
 }
@@ -30,7 +30,7 @@ export function Remaining({ diff, currency }: { diff: number; currency: string }
     <p
       role="status"
       className={cn(
-        'rounded-xl px-3 py-2 text-center text-sm font-bold',
+        'rounded-md px-3 py-2 text-center text-sm font-bold',
         diff === 0 ? 'bg-success-soft text-success-fg' : 'bg-danger-soft text-danger',
       )}
     >

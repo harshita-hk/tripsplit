@@ -23,7 +23,7 @@ export function ModePicker({
             aria-checked={value === mode}
             onClick={() => onChange(mode)}
             className={cn(
-              'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-bold',
+              'flex min-h-20 flex-col items-center justify-center gap-1.5 rounded-lg border p-2 text-center text-xs font-bold',
               value === mode ? 'border-primary bg-primary text-primary-foreground' : 'bg-card',
             )}
           >

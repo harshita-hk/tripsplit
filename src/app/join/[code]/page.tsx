@@ -64,7 +64,7 @@ export default function JoinPage() {
         </EmptyState>
       ) : (
         <>
-          <section className="rounded-3xl bg-primary p-5 text-primary-foreground">
+          <section className="rounded-xl bg-primary p-5 text-primary-foreground">
             <p className="text-xs font-bold tracking-wide uppercase opacity-80">
               {trip.inviter} invited you to
             </p>
@@ -94,7 +94,7 @@ export default function JoinPage() {
                 <Input value={name} onChange={(e) => setName(e.target.value)} required className={field} />
               </Field>
               {day > 1 && (
-                <p className="flex gap-2 rounded-2xl bg-accent-soft p-4 text-sm text-accent-soft-fg">
+                <p className="flex gap-2 rounded-lg bg-accent-soft p-4 text-sm text-accent-soft-fg">
                   <Info className="mt-0.5 size-4 shrink-0" />
                   You&apos;re joining on Day {day} ({formatDay(today)}). Expenses before today won&apos;t
                   include you unless the admin adds you.

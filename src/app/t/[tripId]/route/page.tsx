@@ -20,7 +20,6 @@ import { ModePicker } from '@/components/route/ModePicker'
 import { StopCard } from '@/components/route/StopCard'
 import { StopSheet, type StopDraft } from '@/components/route/StopSheet'
 import { BottomSheet } from '@/components/shared/BottomSheet'
-import { formatRange } from '@/components/shared/dates'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
 import { useStops, useTrip } from '@/hooks/useTrip'
@@ -80,11 +79,11 @@ export default function RoutePage() {
     <>
       <PageHeader
         title="Route"
-        subtitle={`${stops.length} stops · ${Math.max(stops.length - 1, 0)} legs · ${formatRange(trip.startDate, trip.endDate)}`}
+        subtitle={`${stops.length} stops · ${Math.max(stops.length - 1, 0)} legs`}
       >
         {!readOnly && stops.length >= 2 && (
           <Button
-            className="h-9 rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/85"
+            className="h-9 rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/85"
             onClick={() => insertAt(stops.length - 1)}
           >
             <Plus /> Add stop

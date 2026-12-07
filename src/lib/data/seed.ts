@@ -21,7 +21,7 @@ export function demoTrip(userId: string): TripRecord {
     color: number,
     day: string,
     role: TripMember['role'] = 'member',
-    uid: string | null = null,
+    uid: string | null = `user-${id}`,
   ): TripMember => ({ id, name, color, role, userId: uid, joinedAt: startOfDay(day), leftAt: null })
 
   const stop = (

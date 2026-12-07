@@ -63,7 +63,7 @@ export default function Landing() {
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-6 lg:max-w-5xl lg:py-12">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+          <span className="flex size-10 items-center justify-center rounded-md bg-accent text-accent-foreground">
             <MapPinned className="size-5" />
           </span>
           <span className="text-xl font-extrabold">TripSplit</span>
@@ -143,7 +143,7 @@ export default function Landing() {
                 onChange={(e) => setCode(e.target.value)}
                 className={`${field} uppercase`}
               />
-              <Button type="submit" className="h-12 rounded-2xl px-6 font-bold">
+              <Button type="submit" className="h-12 rounded-lg px-6 font-bold">
                 Join
               </Button>
             </form>

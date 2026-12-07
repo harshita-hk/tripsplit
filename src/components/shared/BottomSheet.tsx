@@ -19,7 +19,7 @@ export function BottomSheet({
     <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
       <SheetContent
         side="bottom"
-        className="mx-auto max-h-[92dvh] max-w-lg gap-0 overflow-y-auto rounded-t-3xl"
+        className="mx-auto max-h-[92dvh] max-w-lg gap-0 overflow-y-auto rounded-t-xl"
       >
         <SheetHeader className="pb-2">
           <SheetTitle className="text-lg font-extrabold">{title}</SheetTitle>

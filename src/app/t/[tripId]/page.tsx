@@ -38,18 +38,19 @@ export default function TripHome() {
   const today = todayLocal()
   const nextStop = stops.data?.find((s) => s.arriveAt && s.arriveAt.slice(0, 10) >= today)
   const recent = [...list].sort((a, b) => b.spentOn.localeCompare(a.spentOn)).slice(0, 3)
+  const active = members.filter((m) => !m.leftAt).length
   const closed = trip.status === 'closed'
 
   return (
     <>
       <PageHeader
         title={trip.name}
-        subtitle={`${when} · ${members.filter((m) => !m.leftAt).length} travellers${nextStop ? ` · next: ${nextStop.name}` : ''}`}
+        subtitle={`${when} · ${active} traveller${active === 1 ? '' : 's'}${nextStop ? ` · next: ${nextStop.name}` : ''}`}
       >
         <Button
           variant="outline"
           size="icon-lg"
-          className="rounded-xl"
+          className="rounded-md"
           aria-label="Share invite"
           onClick={() => shareInvite(trip)}
         >
@@ -57,7 +58,7 @@ export default function TripHome() {
         </Button>
         {!closed && (
           <Button
-            className="hidden h-9 rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/85 lg:inline-flex"
+            className="hidden h-9 rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/85 lg:inline-flex"
             onClick={() => setAdding(true)}
           >
             <Plus /> Add expense
@@ -72,7 +73,7 @@ export default function TripHome() {
       ) : (
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start">
           <div className="flex min-w-0 flex-col gap-5">
-            <section className="rounded-3xl bg-primary p-5 text-primary-foreground">
+            <section className="rounded-xl bg-primary p-5 text-primary-foreground">
               <p className="text-sm font-semibold opacity-80">
                 {mine > 0 ? 'You’re owed' : mine < 0 ? 'You owe' : 'You’re all square'}
               </p>

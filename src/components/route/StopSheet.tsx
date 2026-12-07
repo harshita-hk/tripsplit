@@ -104,7 +104,7 @@ export function StopSheet({
           <Button
             type="button"
             variant="destructive"
-            className="h-11 rounded-2xl font-bold"
+            className="h-11 rounded-lg font-bold"
             disabled={mutation.isPending}
             onClick={() => {
               if (!window.confirm(`Remove ${draft.stop.name} from the route?`)) return

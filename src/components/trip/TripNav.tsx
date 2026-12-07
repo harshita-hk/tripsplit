@@ -48,7 +48,7 @@ export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: st
 
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1 border-r bg-sidebar p-4 lg:flex">
         <Link href="/" className="mb-5 flex items-center gap-2 px-2">
-          <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+          <span className="flex size-9 items-center justify-center rounded-md bg-accent text-accent-foreground">
             <MapPinned className="size-5" />
           </span>
           <span className="text-lg font-extrabold">TripSplit</span>
@@ -59,7 +59,7 @@ export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: st
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex h-11 items-center gap-3 rounded-xl px-3 font-semibold',
+              'flex h-11 items-center gap-3 rounded-md px-3 font-semibold',
               active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
             )}
           >
@@ -67,7 +67,7 @@ export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: st
             {label}
           </Link>
         ))}
-        <div className="mt-auto flex items-center gap-3 rounded-2xl bg-muted p-3">
+        <div className="mt-auto flex items-center gap-3 rounded-lg bg-muted p-3">
           <MemberAvatar name={me.name} color={me.color} />
           <div className="min-w-0">
             <p className="truncate font-bold">{me.name}</p>

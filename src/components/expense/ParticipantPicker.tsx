@@ -45,7 +45,7 @@ export function ParticipantPicker({
         return (
           <li
             key={m.id}
-            className={cn('flex items-center gap-3 rounded-2xl px-2 py-1.5', !eligible && 'bg-muted')}
+            className={cn('flex items-center gap-3 rounded-lg px-2 py-1.5', !eligible && 'bg-muted')}
           >
             <MemberAvatar name={m.name} color={m.color} className={cn('size-9', !eligible && 'opacity-50')} />
             <span className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export function ParticipantPicker({
               checked={checked}
               disabled={locked}
               onCheckedChange={() => onToggle(m.id)}
-              className="size-6 rounded-md"
+              className="size-6 rounded-[6px] dark:bg-transparent"
             />
           </li>
         )
