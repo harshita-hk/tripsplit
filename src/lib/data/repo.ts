@@ -12,6 +12,7 @@ import type {
 
 export type RepoErrorCode =
   | 'conflict'
+  | 'not_member'
   | 'not_admin'
   | 'ineligible'
   | 'sum_mismatch'
@@ -20,7 +21,8 @@ export type RepoErrorCode =
   | 'invalid'
 
 const MESSAGES: Record<RepoErrorCode, string> = {
-  conflict: 'Someone else just changed this — refreshed.',
+  conflict: 'Someone else just changed this — showing the latest.',
+  not_member: 'You are not a member of this trip.',
   not_admin: 'Only a trip admin can do that.',
   ineligible: 'Someone selected was not on the trip that day. Ask an admin to include them.',
   sum_mismatch: 'Shares do not add up to the total.',
@@ -65,6 +67,9 @@ export interface TripRepo {
   setMemberLeft(memberId: string, leftAt: string | null): Promise<void>
   setMemberRole(memberId: string, role: Role): Promise<void>
   addGuest(tripId: string, name: string, joinedAt: string): Promise<void>
+
+  /** Creates the caller's own isolated copy of the Rajasthan demo trip; resolves to its id. */
+  startDemo(displayName: string): Promise<string>
 
   closeTrip(tripId: string): Promise<void>
   reopenTrip(tripId: string): Promise<void>

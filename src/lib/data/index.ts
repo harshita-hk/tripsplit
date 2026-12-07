@@ -1,8 +1,9 @@
 import { createMockRepo } from './mockRepo'
 import type { TripRepo } from './repo'
+import { createSupabaseRepo } from './supabaseRepo'
 
-/** The one place to swap the in-browser mock for the Supabase implementation. */
-export const repo: TripRepo = createMockRepo()
+/** Supabase when configured (NEXT_PUBLIC_SUPABASE_URL set), otherwise the in-browser mock. */
+export const repo: TripRepo = process.env.NEXT_PUBLIC_SUPABASE_URL ? createSupabaseRepo() : createMockRepo()
 
 export { RepoError } from './repo'
 export type { TripRepo } from './repo'

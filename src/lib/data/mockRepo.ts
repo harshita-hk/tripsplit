@@ -343,6 +343,11 @@ export function createMockRepo(
       })
     },
 
+    async startDemo() {
+      load() // seeds the demo trip on first use
+      return DEMO_TRIP_ID
+    },
+
     async closeTrip(tripId) {
       write((db) => {
         const r = record(db, tripId)

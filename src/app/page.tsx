@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/shared/Field'
 import { card, cta, field } from '@/components/shared/ui'
-import { DEMO_TRIP_ID, repo } from '@/lib/data'
+import { repo } from '@/lib/data'
 
 const NAME_KEY = 'tripsplit.name'
 
@@ -55,6 +55,17 @@ export default function Landing() {
       router.push(`/t/${id}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not create the trip.')
+      setBusy(false)
+    }
+  }
+
+  async function openDemo() {
+    setBusy(true)
+    try {
+      await repo.ensureUser()
+      router.push(`/t/${await repo.startDemo('Aman')}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not open the demo.')
       setBusy(false)
     }
   }
@@ -152,12 +163,14 @@ export default function Landing() {
               Have a code? Join a trip
             </Button>
           )}
-          <Link
-            href={`/t/${DEMO_TRIP_ID}`}
-            className="py-1 text-center text-sm font-semibold text-accent-text"
+          <button
+            type="button"
+            disabled={busy}
+            onClick={openDemo}
+            className="py-1 text-center text-sm font-semibold text-accent-text disabled:opacity-60"
           >
-            Explore the Rajasthan demo trip
-          </Link>
+            {busy ? 'Opening demo…' : 'Try the Rajasthan demo trip'}
+          </button>
         </div>
       </div>
     </main>

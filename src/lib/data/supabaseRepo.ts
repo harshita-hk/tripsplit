@@ -1,0 +1,250 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { createBrowserClient } from '@/lib/supabase/client'
+import { rpc, toDbError } from '@/lib/db/rpc'
+import type { Category } from '@/lib/money/types'
+import { RepoError, type RepoErrorCode, type TripRepo } from './repo'
+import type { Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
+
+// avatar palette index (1..4) <-> the colour stored in members.color
+const AVATARS = ['#6366F1', '#EC4899', '#14B8A6', '#F59E0B']
+const IST_OFFSET_MS = 330 * 60 * 1000
+
+/** timestamptz -> 'YYYY-MM-DDTHH:mm' in trip-local (Asia/Kolkata) time, as the UI expects */
+const toLocalInput = (iso: string | null) =>
+  iso ? new Date(new Date(iso).getTime() + IST_OFFSET_MS).toISOString().slice(0, 16) : null
+/** 'YYYY-MM-DDTHH:mm' (trip-local) -> timestamptz string */
+const fromLocalInput = (local: string | null) =>
+  local ? (local.length === 16 ? `${local}:00+05:30` : local) : null
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+async function run<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn()
+  } catch (e) {
+    if (e instanceof Error && e.name === 'DbError') {
+      const code = (e as { code?: string }).code as RepoErrorCode | 'unknown'
+      if (code === 'unknown') throw new Error('Something went wrong. Please try again.')
+      throw new RepoError(code)
+    }
+    throw e
+  }
+}
+
+function must<T>(res: { data: T | null; error: { message?: string } | null }): T {
+  if (res.error) throw toDbError(res.error)
+  return res.data as T
+}
+
+export function createSupabaseRepo(getClient: () => SupabaseClient = createBrowserClient): TripRepo {
+  const db = () => getClient()
+  let signingIn: Promise<string> | null = null
+
+  const ensureUser = (): Promise<string> => {
+    signingIn ??= (async () => {
+      const auth = db().auth
+      const { data } = await auth.getSession()
+      if (data.session) return data.session.user.id
+      const res = await auth.signInAnonymously()
+      if (res.error || !res.data.user) throw new Error('Could not start a session. Please try again.')
+      return res.data.user.id
+    })().finally(() => {
+      signingIn = null
+    })
+    return signingIn
+  }
+
+  const mapTrip = (r: any): Trip => ({
+    id: r.id,
+    name: r.name,
+    origin: r.origin,
+    destination: r.destination,
+    startDate: r.start_date,
+    endDate: r.end_date,
+    currency: r.currency,
+    joinCode: r.join_code,
+    status: r.status,
+    closedAt: r.closed_at,
+  })
+  const mapMember = (r: any): TripMember => ({
+    id: r.id,
+    name: r.display_name,
+    role: r.role,
+    userId: r.user_id,
+    color: Math.max(1, AVATARS.indexOf(String(r.color).toUpperCase()) + 1),
+    joinedAt: r.joined_at,
+    leftAt: r.left_at,
+  })
+  const mapStop = (r: any): Stop => ({
+    id: r.id,
+    position: r.position,
+    name: r.name,
+    arriveAt: toLocalInput(r.arrive_at),
+    departAt: toLocalInput(r.depart_at),
+    notes: r.notes ?? '',
+    modeFromPrev: (r.mode_from_prev as TravelMode | null) ?? null,
+    version: r.version,
+  })
+  const mapExpense = (r: any): TripExpense => ({
+    id: r.id,
+    title: r.title,
+    amount: r.amount_minor,
+    paidBy: r.paid_by,
+    spentOn: r.spent_on,
+    category: r.category as Category,
+    isFixed: r.is_fixed,
+    splitType: r.split_type,
+    version: r.version,
+    shares: (r.expense_shares ?? []).map((s: any) => ({ memberId: s.member_id, amount: s.amount_minor })),
+  })
+
+  return {
+    async currentUserId() {
+      const { data } = await db().auth.getSession()
+      return data.session?.user.id ?? null
+    },
+    ensureUser,
+
+    subscribe(tripId, onChange) {
+      let cancelled = false
+      let teardown: (() => void) | null = null
+      void ensureUser()
+        .then(() => {
+          if (cancelled) return
+          const client = db()
+          const channel = client.channel(`trip:${tripId}`)
+          const filtered = { event: '*', schema: 'public', filter: `trip_id=eq.${tripId}` } as const
+          for (const table of ['trips', 'members', 'stops', 'expenses', 'settlements_paid']) {
+            const f = table === 'trips' ? { ...filtered, filter: `id=eq.${tripId}` } : filtered
+            channel.on('postgres_changes', { ...f, table } as any, () => onChange())
+          }
+          // expense_shares has no trip_id column: unfiltered, but RLS only delivers member-visible rows
+          channel.on('postgres_changes', { event: '*', schema: 'public', table: 'expense_shares' } as any, () => onChange())
+          channel.subscribe()
+          teardown = () => void client.removeChannel(channel)
+        })
+        .catch(() => {
+          // realtime is best-effort; refetch on focus and after writes still keep data fresh
+        })
+      return () => {
+        cancelled = true
+        teardown?.()
+      }
+    },
+
+    async getTrip(tripId) {
+      await ensureUser()
+      const data = must(await db().from('trips').select('*').eq('id', tripId).maybeSingle())
+      return data ? mapTrip(data) : null
+    },
+    async listMembers(tripId) {
+      await ensureUser()
+      const data = must(await db().from('members').select('*').eq('trip_id', tripId).order('joined_at').order('id'))
+      return (data ?? []).map(mapMember)
+    },
+    async listStops(tripId) {
+      await ensureUser()
+      const data = must(await db().from('stops').select('*').eq('trip_id', tripId).order('position'))
+      return (data ?? []).map(mapStop)
+    },
+    async listExpenses(tripId) {
+      await ensureUser()
+      const data = must(
+        await db()
+          .from('expenses')
+          .select('*, expense_shares(member_id, amount_minor)')
+          .eq('trip_id', tripId)
+          .is('deleted_at', null)
+          .order('spent_on')
+          .order('created_at'),
+      )
+      return (data ?? []).map(mapExpense)
+    },
+    async previewJoin(code) {
+      await ensureUser()
+      const data = must(await db().rpc('preview_join', { p_code: code })) as any
+      if (!data) return null
+      return {
+        tripId: data.trip_id,
+        name: data.name,
+        inviter: data.inviter,
+        route: data.route,
+        memberNames: data.member_names,
+        startDate: data.start_date,
+        endDate: data.end_date,
+        alreadyMember: data.already_member,
+      }
+    },
+
+    createTrip: (i) =>
+      run(async () => {
+        await ensureUser()
+        return rpc.createTrip(db(), {
+          name: i.name,
+          origin: i.origin,
+          destination: i.destination,
+          start: i.startDate,
+          end: i.endDate,
+          currency: i.currency,
+          displayName: i.displayName,
+        })
+      }),
+    joinTrip: (code, displayName) =>
+      run(async () => {
+        await ensureUser()
+        return rpc.joinTrip(db(), code, displayName)
+      }),
+
+    upsertStop: (tripId, i) =>
+      run(async () =>
+        mapStop(
+          await rpc.upsertStop(db(), {
+            tripId,
+            id: i.id,
+            name: i.name,
+            position: i.position,
+            arriveAt: fromLocalInput(i.arriveAt),
+            departAt: fromLocalInput(i.departAt),
+            notes: i.notes || null,
+            mode: i.modeFromPrev,
+            version: i.version,
+          }),
+        ),
+      ),
+    deleteStop: (stopId) => run(() => rpc.deleteStop(db(), stopId)),
+    renormaliseStops: (tripId) => run(() => rpc.renormaliseStops(db(), tripId)),
+
+    saveExpense: (tripId, i) =>
+      run(() =>
+        rpc.saveExpense(db(), {
+          tripId,
+          id: i.id,
+          title: i.title,
+          amount: i.amount,
+          category: i.category,
+          spentOn: i.spentOn,
+          paidBy: i.paidBy,
+          splitType: i.splitType,
+          isFixed: i.isFixed,
+          shares: i.shares,
+          version: i.version,
+        }),
+      ),
+    deleteExpense: (id, version) => run(() => rpc.deleteExpense(db(), id, version)),
+
+    setMemberLeft: (id, leftAt) => run(() => rpc.setMemberLeft(db(), id, leftAt)),
+    setMemberRole: (id, role) => run(() => rpc.setMemberRole(db(), id, role)),
+    async addGuest(tripId, name, joinedAt) {
+      await run(() => rpc.addGuestMember(db(), tripId, name, joinedAt))
+    },
+
+    startDemo: (displayName) =>
+      run(async () => {
+        await ensureUser()
+        return must(await db().rpc('clone_demo_trip', { p_display_name: displayName })) as string
+      }),
+
+    closeTrip: (tripId) => run(() => rpc.closeTrip(db(), tripId)),
+    reopenTrip: (tripId) => run(() => rpc.reopenTrip(db(), tripId)),
+  }
+}
