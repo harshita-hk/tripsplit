@@ -69,7 +69,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
   const check = validateExact(amount, shares)
   const diff = check.ok ? 0 : check.diff
   const canSave =
-    amount > 0 && title.trim() !== '' && day !== '' && ids.length > 0 && check.ok && !mutation.isPending
+    amount > 0 && day !== '' && ids.length > 0 && check.ok && !mutation.isPending
 
   const closed = trip.status === 'closed'
   const each = equalShares.length ? formatMoney(equalShares[equalShares.length - 1].amount, trip.currency) : ''
@@ -95,7 +95,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
         r.saveExpense(trip.id, {
           id: expense?.id ?? null,
           version: expense?.version ?? null,
-          title,
+          title: title.trim() || CATEGORY_META[category].label,
           amount,
           category,
           spentOn: day,
@@ -143,7 +143,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
       </div>
 
       <Field label="Title">
-        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Dinner" className={field} />
+        <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={CATEGORY_META[category].label} className={field} />
       </Field>
 
       <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-2">
