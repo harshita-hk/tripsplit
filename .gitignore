@@ -43,3 +43,7 @@ next-env.d.ts
 
 # dev server build dir
 /.next-dev/
+
+# dev build dir and local agent config
+/.next-dev/
+/.claude/
