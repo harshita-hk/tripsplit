@@ -13,6 +13,7 @@ A collaborative group-trip web app: plan a multi-stop route with travel modes, l
 - Expenses: title, amount, category (stay, food, transport, activities, shopping, other), date, single payer, participants. Split: equal among selected, exact amounts. Late-joiner/early-leaver default exclusion with admin override. Fixed/up-front costs. Exact rounding.
 - Live balances per person.
 - Close trip → total + per-person spend, category chart, day-wise chart, paid vs consumed, minimised settlement.
+- Light and dark mode (follows system, user toggle, persisted).
 - Mobile-first responsive UI with consistent design system; loading/empty/error states; fast expense entry.
 - Public deployment + GitHub + README (+ `.env.example`).
 

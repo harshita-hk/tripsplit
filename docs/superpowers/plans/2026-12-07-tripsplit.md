@@ -22,6 +22,7 @@
 - No secrets committed; `.env.example` lists every variable.
 - Every user-facing list has loading, empty and error states.
 - Mobile-first: designed at 390 px width, must work up to desktop.
+- Light and dark mode: every colour comes from CSS variables defined for `:root` (light) and `.dark`; `next-themes` with System / Light / Dark toggle in the header; charts and map read the same tokens.
 - Every extra feature must work on the deployed site and be listed in README.
 
 ## Review Focus
