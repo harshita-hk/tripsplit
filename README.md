@@ -1,36 +1,212 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# TripSplit
 
-## Getting Started
+Plan a multi-stop group trip together, split the costs fairly (even when people join late or leave early), and settle up in as few payments as possible.
 
-First, run the development server:
+![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Realtime-3ECF8E?logo=supabase&logoColor=white)
+![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-06B6D4?logo=tailwindcss&logoColor=white)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Live demo
+
+**LIVE_URL_TBD**
+
+Click **Try the demo trip** on the start page. You get your own private copy of the "Rajasthan Trip" (Delhi → Jaipur → Ajmer → Pushkar → Udaipur, with Neha joining on Day 4), and you are its admin. No sign-up is needed.
+
+To see collaboration, open the invite link from the People tab in another browser or a private window.
+
+## Features
+
+### Core
+
+**Trip and group management**
+- Create a trip with name, origin, destination, dates and base currency.
+- Invite by link, join code or QR code. The join time is recorded, and the join page warns someone arriving mid-trip.
+- Mark a member as left from a chosen date, and bring them back.
+- Admin and Member roles. Only admins manage members and close or reopen the trip.
+- Admins can add people who have no phone as guests.
+
+**Route planning**
+- Origin, destination and any number of stops in between.
+- Add, edit, remove and drag to reorder stops, or insert one in the middle of the route.
+- A travel mode for each leg: car/cab, bus, train, flight, bike/two-wheeler, walking.
+- Arrival and departure times, length of stay and notes per stop.
+
+**Expenses**
+- Title, amount, category (stay, food, transport, activities, shopping, other), date, one payer and a chosen set of people.
+- Equal split or exact amounts per person.
+- Late joiners and early leavers are left out by default; an admin can include them.
+- Costs booked in advance can be flagged as fixed.
+- Shares always add up exactly to the total.
+
+**Balances and settlement**
+- Running net balance for every person.
+- Summary with total and per-person spend, category chart, day-by-day chart, paid vs consumed, and a minimised "who pays whom" plan.
+- Closing a trip makes its route and expenses read-only.
+
+### Extras
+- **Route map** (Leaflet and OpenStreetMap, no API key).
+- **Mark a settlement as paid**, which updates balances and the remaining plan.
+- **UPI pay links** on INR trips, once the person being paid has saved their UPI ID.
+- **AI stop suggestions** (places, food, a travel tip) from Gemini. Optional: needs `GEMINI_API_KEY`. Without a key, or if the call fails, the card says suggestions are unavailable and everything else keeps working. No AI is involved in any money calculation.
+- **Activity feed** of who changed what.
+- **CSV export** of all expenses with each person's share.
+- **Installable web app** (PWA) from the start page. It does not work offline.
+- **Light and dark mode**, following the system or chosen by hand.
+- **Realtime sync** between everyone on the trip.
+
+## Screenshots
+
+| Home | Route and map | Add expense (late joiner greyed out) |
+|---|---|---|
+| <img src="docs/screenshots/home-light.png" width="260" alt="Trip home with balances"> | <img src="docs/screenshots/route-light.png" width="260" alt="Route with map and travel modes"> | <img src="docs/screenshots/add-expense-light.png" width="260" alt="Add expense sheet with Neha not selected"> |
+
+| Summary and settlement | Home, dark | Summary, dark |
+|---|---|---|
+| <img src="docs/screenshots/summary-light.png" width="260" alt="Charts and settlement plan"> | <img src="docs/screenshots/home-dark.png" width="260" alt="Trip home in dark mode"> | <img src="docs/screenshots/summary-dark.png" width="260" alt="Summary in dark mode"> |
+
+Desktop:
+
+<img src="docs/screenshots/home-desktop.png" width="820" alt="Trip home on a desktop screen">
+
+## Tech stack and open-source libraries
+
+| Area | Used |
+|---|---|
+| Framework | [Next.js](https://nextjs.org) (App Router), [React](https://react.dev), TypeScript |
+| Data and auth | [Supabase](https://supabase.com): Postgres, row-level security, anonymous auth, Realtime (`@supabase/supabase-js`, `@supabase/ssr`) |
+| Data fetching | [TanStack Query](https://tanstack.com/query) |
+| UI | [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) (`shadcn`), [Base UI](https://base-ui.com), `class-variance-authority`, `cn`, `tw-animate-css`, [Lucide](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski), `next-themes` |
+| Drag and drop | [dnd kit](https://dndkit.com) |
+| Charts | [Recharts](https://recharts.org) |
+| Map | [Leaflet](https://leafletjs.com), `react-leaflet`; tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), place lookup by [Nominatim](https://nominatim.org) |
+| Other | `qrcode.react`, `@google/genai` (optional suggestions), Plus Jakarta Sans font |
+| Tests and tooling | [Vitest](https://vitest.dev), ESLint |
+| Hosting | [Vercel](https://vercel.com) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI["Next.js app in the browser<br/>React + TanStack Query"]
+  MONEY["src/lib/money<br/>split, eligibility,<br/>balances, settlement"]
+  subgraph Supabase
+    RLS["Row-level security<br/>members read their own trips"]
+    RPC["Postgres functions<br/>all writes, one transaction each"]
+    DB[(Postgres)]
+    RT["Realtime"]
+  end
+  API["Next.js route handlers<br/>/api/suggest, /api/cron/keepalive"]
+
+  UI --- MONEY
+  UI -- "reads (supabase-js)" --> RLS --> DB
+  UI -- "writes (rpc)" --> RPC --> DB
+  DB -- changes --> RT -- "refetch" --> UI
+  UI --> API
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The browser can only read tables, and row-level security limits it to trips it belongs to. Every change goes through a Postgres function that checks membership, role and the rules below, so they hold even if someone bypasses the UI.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How splitting works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Integer paise.** Money is never a floating-point number.
+- **Equal split.** Each person gets `floor(total / n)`. The leftover paise go one each to the first people in member-id order, so the result is always the same. 100 paise (₹1.00) among three is **34 / 33 / 33**.
+- **Exact split.** The amounts must add up to the total. Save stays disabled until they do, and the database rejects a mismatch.
+- **Late joiners and early leavers.** Dates are compared as India (IST) calendar days. A person is included by default if they joined on or before the expense date and had not left by it (the day someone is marked as left already excludes them). Only an admin can include someone outside that window. The same rule applies to fixed costs, so a Day 1 hotel typed in on Day 4 does not pick up a Day 4 joiner.
+- **Frozen shares.** Shares are stored when the expense is saved. Someone joining or leaving later never rewrites history. Editing an expense recalculates it.
 
-## Learn More
+## How settlement works
 
-To learn more about Next.js, take a look at the following resources:
+1. Each person's **net balance** = what they paid − what they consumed (adjusted for payments marked as paid). Your own share of something you paid for is not a debt to yourself.
+2. Repeatedly match the **largest creditor with the largest debtor** and transfer the smaller of the two amounts.
+3. Each step clears at least one person, so there are **at most n − 1 payments**. Only net balances are used, so circular debts (A → B → C → A) cancel out.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+This greedy method is deterministic and keeps the list short. It does not search every combination for the absolute minimum.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+**Worked example** (the Rajasthan scenario, tested in [`scenario.test.ts`](src/lib/money/__tests__/scenario.test.ts)):
 
-## Deploy on Vercel
+| Expense | Day | Paid by | Split among |
+|---|---|---|---|
+| Hotel ₹9,000 (fixed) | 1 | Aman | Aman, Riya, Karan |
+| Dinner ₹2,400 | 2 | Riya | Aman, Riya, Karan |
+| Scooter ₹1,200 | 4 | Karan | Aman, Riya, Karan, Neha (joined Day 4) |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Person | Paid | Consumed | Net |
+|---|---|---|---|
+| Aman | ₹9,000 | ₹4,100 | **+₹4,900** |
+| Riya | ₹2,400 | ₹4,100 | **−₹1,700** |
+| Karan | ₹1,200 | ₹4,100 | **−₹2,900** |
+| Neha | ₹0 | ₹300 | **−₹300** |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Settlement: Karan pays Aman ₹2,900, Riya pays Aman ₹1,700, Neha pays Aman ₹300.
+
+## When two people edit at once
+
+- Expenses and stops carry a **version number**. Saving an out-of-date copy is rejected, the user is told someone else changed it, and the latest data is shown. Nothing is silently overwritten.
+- Stops use **fractional positions**: inserting or moving one stop changes only that row. Positions are renumbered if a gap ever gets too small.
+- **Realtime** updates refresh everyone's screen after a change, and the app also refetches when the window regains focus.
+
+## Edge cases
+
+See [docs/edge-cases.md](docs/edge-cases.md) for each scenario, how it is handled and how it was checked.
+
+## Setup
+
+You need Node.js 22.12 or newer and a Supabase project.
+
+1. Clone this repository and open its folder.
+2. Install dependencies:
+
+   ```bash
+   npm i
+   ```
+
+3. Create your environment file and fill it in:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   | Variable | Needed | Purpose |
+   |---|---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Public anon key (protected by row-level security) |
+   | `GEMINI_API_KEY` | optional | AI stop suggestions |
+   | `CRON_SECRET` | on Vercel | Protects the daily keep-alive route |
+   | `SUPABASE_SERVICE_ROLE_KEY` | no | Not used by the running app; keep it server-side only if you set it |
+
+4. In Supabase, run every file in [`supabase/migrations`](supabase/migrations) in numeric order (SQL editor works).
+5. In Supabase, turn on **Authentication → Allow anonymous sign-ins**.
+6. Start the app at http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
+
+7. Run the tests:
+
+   ```bash
+   npm test
+   ```
+
+Without the two `NEXT_PUBLIC_SUPABASE_*` values the app runs on sample data stored in your browser, which is handy for UI work.
+
+## Deployment
+
+1. Import the repository into Vercel.
+2. Add `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `CRON_SECRET` (any long random string). Add `GEMINI_API_KEY` if you want suggestions.
+3. Deploy. [`vercel.json`](vercel.json) schedules a daily call to `/api/cron/keepalive` so the free Supabase project is not paused.
+
+More detail is in [docs/deploy.md](docs/deploy.md).
+
+## Known limits
+
+- Your identity is tied to your browser. Clearing site data loses access to your trips.
+- Any trip member can mark a settlement as paid, and a recorded payment cannot be undone in the app.
+- Trip details (name, dates, currency) cannot be edited after creation.
+- No currency conversion; each trip has one currency.
+
+## Built with Claude Code
+
+This project was built agentically with [Claude Code](https://claude.com/claude-code): a written [design](docs/superpowers/specs/2026-12-07-tripsplit-design.md) and [task plan](docs/superpowers/plans/2026-12-07-tripsplit.md) first, then parallel Claude Code sessions for the database and the front end, with unit tests on the money logic and checks in a real browser against the hosted database.
