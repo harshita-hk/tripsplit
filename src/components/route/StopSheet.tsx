@@ -1,0 +1,120 @@
+'use client'
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { BottomSheet } from '@/components/shared/BottomSheet'
+import { Field } from '@/components/shared/Field'
+import { accentCta, field } from '@/components/shared/ui'
+import { useTripMutation } from '@/hooks/useTripMutation'
+import type { Stop, TravelMode } from '@/lib/data'
+import { ModePicker } from './ModePicker'
+
+export type StopDraft =
+  | { kind: 'edit'; stop: Stop; removable: boolean; hasLeg: boolean }
+  | { kind: 'new'; position: number; after: string; before: string }
+
+export function StopSheet({
+  tripId,
+  draft,
+  onClose,
+  onInserted,
+}: {
+  tripId: string
+  draft: StopDraft
+  onClose: () => void
+  /** called with the new position so the page can renormalise when gaps get tiny */
+  onInserted: (position: number) => void
+}) {
+  const mutation = useTripMutation(tripId)
+  const stop = draft.kind === 'edit' ? draft.stop : null
+  const [name, setName] = useState(stop?.name ?? '')
+  const [arriveAt, setArriveAt] = useState(stop?.arriveAt ?? '')
+  const [departAt, setDepartAt] = useState(stop?.departAt ?? '')
+  const [notes, setNotes] = useState(stop?.notes ?? '')
+  const [mode, setMode] = useState<TravelMode | null>(stop ? stop.modeFromPrev : 'car')
+  const hasLeg = draft.kind === 'new' || draft.hasLeg
+
+  function save(event: React.FormEvent) {
+    event.preventDefault()
+    const position = draft.kind === 'edit' ? draft.stop.position : draft.position
+    mutation.mutate(
+      (r) =>
+        r.upsertStop(tripId, {
+          id: stop?.id ?? null,
+          version: stop?.version ?? null,
+          position,
+          name,
+          arriveAt: arriveAt || null,
+          departAt: departAt || null,
+          notes: notes.trim(),
+          modeFromPrev: hasLeg ? (mode ?? 'car') : null,
+        }),
+      {
+        onSuccess: () => {
+          if (draft.kind === 'new') onInserted(position)
+          onClose()
+        },
+        // a conflict means this form is out of date
+        onError: (error) => {
+          if ((error as { code?: string }).code === 'conflict') onClose()
+        },
+      },
+    )
+  }
+
+  return (
+    <BottomSheet
+      open
+      onClose={onClose}
+      title={draft.kind === 'edit' ? 'Edit stop' : 'Add stop'}
+      description={draft.kind === 'new' ? `Between ${draft.after} and ${draft.before}` : undefined}
+    >
+      <form onSubmit={save} className="flex flex-col gap-4">
+        <Field label="Place">
+          <Input autoFocus required value={name} onChange={(e) => setName(e.target.value)} className={field} />
+        </Field>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Arrive">
+            <Input type="datetime-local" value={arriveAt} onChange={(e) => setArriveAt(e.target.value)} className={field} />
+          </Field>
+          <Field label="Depart">
+            <Input
+              type="datetime-local"
+              min={arriveAt}
+              value={departAt}
+              onChange={(e) => setDepartAt(e.target.value)}
+              className={field}
+            />
+          </Field>
+        </div>
+        <Field label="Notes">
+          <Input value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+        </Field>
+        {hasLeg && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Getting here by</span>
+            <ModePicker value={mode} onChange={setMode} />
+          </div>
+        )}
+        <Button type="submit" disabled={!name.trim() || mutation.isPending} className={accentCta}>
+          Save stop
+        </Button>
+        {draft.kind === 'edit' && draft.removable && (
+          <Button
+            type="button"
+            variant="destructive"
+            className="h-11 rounded-2xl font-bold"
+            disabled={mutation.isPending}
+            onClick={() => {
+              if (!window.confirm(`Remove ${draft.stop.name} from the route?`)) return
+              mutation.mutate((r) => r.deleteStop(draft.stop.id), { onSuccess: onClose })
+            }}
+          >
+            Remove stop
+          </Button>
+        )}
+      </form>
+    </BottomSheet>
+  )
+}

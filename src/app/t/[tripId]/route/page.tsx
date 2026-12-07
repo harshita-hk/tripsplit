@@ -1,0 +1,149 @@
+'use client'
+
+import { Fragment, useState } from 'react'
+import { useParams } from 'next/navigation'
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { useQueryClient } from '@tanstack/react-query'
+import { MapPin, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { LegConnector } from '@/components/route/LegConnector'
+import { ModePicker } from '@/components/route/ModePicker'
+import { StopCard } from '@/components/route/StopCard'
+import { StopSheet, type StopDraft } from '@/components/route/StopSheet'
+import { BottomSheet } from '@/components/shared/BottomSheet'
+import { formatRange } from '@/components/shared/dates'
+import { PageHeader } from '@/components/shared/PageHeader'
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
+import { useStops, useTrip } from '@/hooks/useTrip'
+import { useTripMutation } from '@/hooks/useTripMutation'
+import type { Stop } from '@/lib/data'
+import { needsRenormalise, positionBetween } from '@/lib/route/position'
+
+export default function RoutePage() {
+  const tripId = String(useParams<{ tripId: string }>().tripId)
+  const { trip } = useTrip(tripId)
+  const query = useStops(tripId)
+  const mutation = useTripMutation(tripId)
+  const client = useQueryClient()
+  const [draft, setDraft] = useState<StopDraft | null>(null)
+  const [modeFor, setModeFor] = useState<Stop | null>(null)
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+  if (!trip) return null
+
+  const stops = query.data ?? []
+  const readOnly = trip.status === 'closed'
+
+  const insertAt = (index: number) => {
+    const prev = stops[index - 1]
+    const next = stops[index]
+    setDraft({
+      kind: 'new',
+      position: positionBetween(prev.position, next.position),
+      after: prev.name,
+      before: next.name,
+    })
+  }
+
+  const renormaliseIfTight = (position: number) => {
+    if (stops.some((s) => needsRenormalise(s.position, position)))
+      mutation.mutate((r) => r.renormaliseStops(tripId))
+  }
+
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over || active.id === over.id) return
+    const from = stops.findIndex((s) => s.id === active.id)
+    // the start and destination stay first and last
+    const to = Math.min(Math.max(stops.findIndex((s) => s.id === over.id), 1), stops.length - 2)
+    if (from === to) return
+    const order = arrayMove(stops, from, to)
+    const moved = order[to]
+    const position = positionBetween(order[to - 1].position, order[to + 1].position)
+    client.setQueryData(['stops', tripId], order.map((s) => (s.id === moved.id ? { ...s, position } : s)))
+    mutation.mutate((r) => r.upsertStop(tripId, { ...moved, position }), {
+      onSuccess: () => renormaliseIfTight(position),
+    })
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Route"
+        subtitle={`${stops.length} stops · ${Math.max(stops.length - 1, 0)} legs · ${formatRange(trip.startDate, trip.endDate)}`}
+      >
+        {!readOnly && stops.length >= 2 && (
+          <Button
+            className="h-9 rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/85"
+            onClick={() => insertAt(stops.length - 1)}
+          >
+            <Plus /> Add stop
+          </Button>
+        )}
+      </PageHeader>
+
+      {query.isPending ? (
+        <ListSkeleton rows={5} />
+      ) : query.isError ? (
+        <ErrorState onRetry={() => query.refetch()} />
+      ) : stops.length === 0 ? (
+        <EmptyState Icon={MapPin} title="No stops yet" text="The route appears here." />
+      ) : (
+        <DndContext id="route" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={stops.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div className="w-full max-w-2xl">
+              {stops.map((stop, i) => {
+                const end = i === 0 ? 'start' : i === stops.length - 1 ? 'finish' : null
+                return (
+                  <Fragment key={stop.id}>
+                    {i > 0 && (
+                      <LegConnector
+                        mode={stop.modeFromPrev}
+                        from={stops[i - 1].name}
+                        to={stop.name}
+                        readOnly={readOnly}
+                        onPickMode={() => setModeFor(stop)}
+                        onInsert={() => insertAt(i)}
+                      />
+                    )}
+                    <StopCard
+                      stop={stop}
+                      end={end}
+                      readOnly={readOnly}
+                      onEdit={() => setDraft({ kind: 'edit', stop, removable: end === null, hasLeg: i > 0 })}
+                    />
+                  </Fragment>
+                )
+              })}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+
+      {draft && (
+        <StopSheet tripId={tripId} draft={draft} onClose={() => setDraft(null)} onInserted={renormaliseIfTight} />
+      )}
+      {modeFor && (
+        <BottomSheet open onClose={() => setModeFor(null)} title={`Getting to ${modeFor.name}`}>
+          <ModePicker
+            value={modeFor.modeFromPrev}
+            onChange={(modeFromPrev) => {
+              mutation.mutate((r) => r.upsertStop(tripId, { ...modeFor, modeFromPrev }))
+              setModeFor(null)
+            }}
+          />
+        </BottomSheet>
+      )}
+    </>
+  )
+}
