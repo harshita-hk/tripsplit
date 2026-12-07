@@ -13,6 +13,8 @@
   --color-success-soft: var(--success-soft);
   --color-success-fg: var(--success-fg);
   --color-danger-soft: var(--danger-soft);
+  --color-avatar-fg: var(--avatar-fg);
+  --color-qr-bg: var(--qr-bg);
   --color-avatar-1: var(--avatar-1);
   --color-avatar-2: var(--avatar-2);
   --color-avatar-3: var(--avatar-3);
@@ -92,6 +94,9 @@
   --chart-3: #14b8a6;
   --chart-4: #ec4899;
   --chart-5: #f59e0b;
+  --avatar-fg: #ffffff;
+  --qr-bg: #ffffff; /* QR codes stay dark-on-light in both themes */
+  --qr-fg: #14122e;
   --avatar-1: #6366f1;
   --avatar-2: #ec4899;
   --avatar-3: #14b8a6;
