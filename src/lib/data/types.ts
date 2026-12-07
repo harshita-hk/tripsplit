@@ -31,6 +31,9 @@ export type Stop = {
   departAt: string | null
   notes: string
   modeFromPrev: TravelMode | null
+  /** map position; left out or null until the name has been looked up */
+  lat?: number | null
+  lng?: number | null
   version: number
 }
 

@@ -17,6 +17,7 @@ import { MapPin, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LegConnector } from '@/components/route/LegConnector'
 import { ModePicker } from '@/components/route/ModePicker'
+import { RouteMapSection } from '@/components/route/RouteMapSection'
 import { StopCard } from '@/components/route/StopCard'
 import { StopSheet, type StopDraft } from '@/components/route/StopSheet'
 import { BottomSheet } from '@/components/shared/BottomSheet'
@@ -90,6 +91,12 @@ export default function RoutePage() {
           </Button>
         )}
       </PageHeader>
+
+      {stops.length > 0 && (
+        <div className="w-full max-w-2xl">
+          <RouteMapSection stops={stops} />
+        </div>
+      )}
 
       {query.isPending ? (
         <ListSkeleton rows={5} />

@@ -8,7 +8,9 @@ import { Field } from '@/components/shared/Field'
 import { accentCta, field } from '@/components/shared/ui'
 import { useTripMutation } from '@/hooks/useTripMutation'
 import type { Stop, TravelMode } from '@/lib/data'
+import { geocode } from '@/lib/geo/geocode'
 import { ModePicker } from './ModePicker'
+import { StopSuggestions } from './StopSuggestions'
 
 export type StopDraft =
   | { kind: 'edit'; stop: Stop; removable: boolean; hasLeg: boolean }
@@ -39,8 +41,11 @@ export function StopSheet({
     event.preventDefault()
     const position = draft.kind === 'edit' ? draft.stop.position : draft.position
     mutation.mutate(
-      (r) =>
-        r.upsertStop(tripId, {
+      async (r) => {
+        // look the place up for the map; a failed lookup saves the stop without a position
+        const located = stop?.lat != null && name.trim() === stop.name
+        const found = located ? { lat: stop.lat, lng: stop.lng } : await geocode(name)
+        return r.upsertStop(tripId, {
           id: stop?.id ?? null,
           version: stop?.version ?? null,
           position,
@@ -49,7 +54,10 @@ export function StopSheet({
           departAt: departAt || null,
           notes: notes.trim(),
           modeFromPrev: hasLeg ? (mode ?? 'car') : null,
-        }),
+          lat: found?.lat ?? null,
+          lng: found?.lng ?? null,
+        })
+      },
       {
         onSuccess: () => {
           if (draft.kind === 'new') onInserted(position)
@@ -98,7 +106,7 @@ export function StopSheet({
           </div>
         )}
         <Button type="submit" disabled={!name.trim() || mutation.isPending} className={accentCta}>
-          Save stop
+          {mutation.isPending ? 'Saving…' : 'Save stop'}
         </Button>
         {draft.kind === 'edit' && draft.removable && (
           <Button
@@ -115,6 +123,9 @@ export function StopSheet({
           </Button>
         )}
       </form>
+      {draft.kind === 'edit' && (
+        <StopSuggestions stopName={draft.stop.name} arriveAt={draft.stop.arriveAt ?? undefined} />
+      )}
     </BottomSheet>
   )
 }

@@ -237,7 +237,11 @@ export function createMockRepo(
         const stop = r.stops.find((s) => s.id === id)
         if (!stop) throw new RepoError('conflict')
         if (stop.version !== version) throw new RepoError('conflict')
-        Object.assign(stop, fields, { name, version: stop.version + 1 })
+        // same rule as upsert_stop: keep coordinates unless new ones arrive; renaming clears them
+        const renamed = name !== stop.name
+        const lat = fields.lat ?? (renamed ? null : stop.lat)
+        const lng = fields.lng ?? (renamed ? null : stop.lng)
+        Object.assign(stop, fields, { name, lat, lng, version: stop.version + 1 })
         return stop
       })
     },

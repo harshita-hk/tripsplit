@@ -83,6 +83,8 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     departAt: toLocalInput(r.depart_at),
     notes: r.notes ?? '',
     modeFromPrev: (r.mode_from_prev as TravelMode | null) ?? null,
+    lat: r.lat ?? null,
+    lng: r.lng ?? null,
     version: r.version,
   })
   const mapExpense = (r: any): TripExpense => ({
@@ -207,6 +209,8 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
             departAt: fromLocalInput(i.departAt),
             notes: i.notes || null,
             mode: i.modeFromPrev,
+            lat: i.lat ?? null,
+            lng: i.lng ?? null,
             version: i.version,
           }),
         ),
