@@ -74,6 +74,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     color: Math.max(1, AVATARS.indexOf(String(r.color).toUpperCase()) + 1),
     joinedAt: r.joined_at,
     leftAt: r.left_at,
+    upiVpa: r.upi_vpa ?? null,
   })
   const mapStop = (r: any): Stop => ({
     id: r.id,
@@ -116,7 +117,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
           const client = db()
           const channel = client.channel(`trip:${tripId}`)
           const filtered = { event: '*', schema: 'public', filter: `trip_id=eq.${tripId}` } as const
-          for (const table of ['trips', 'members', 'stops', 'expenses', 'settlements_paid']) {
+          for (const table of ['trips', 'members', 'stops', 'expenses', 'settlements_paid', 'activity']) {
             const f = table === 'trips' ? { ...filtered, filter: `id=eq.${tripId}` } : filtered
             channel.on('postgres_changes', { ...f, table } as any, () => onChange())
           }
@@ -161,6 +162,29 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
           .order('created_at'),
       )
       return (data ?? []).map(mapExpense)
+    },
+    async listPayments(tripId) {
+      await ensureUser()
+      const data = must(await db().from('settlements_paid').select('*').eq('trip_id', tripId).order('paid_at'))
+      return (data ?? []).map((r: any) => ({
+        id: r.id,
+        from: r.from_member,
+        to: r.to_member,
+        amount: r.amount_minor,
+        paidAt: r.paid_at,
+      }))
+    },
+    async listActivity(tripId) {
+      await ensureUser()
+      const data = must(
+        await db()
+          .from('activity')
+          .select('id, kind, actor, payload, at')
+          .eq('trip_id', tripId)
+          .order('at', { ascending: false })
+          .limit(30),
+      )
+      return data ?? []
     },
     async previewJoin(code) {
       await ensureUser()
@@ -246,6 +270,15 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
       run(async () => {
         await ensureUser()
         return must(await db().rpc('clone_demo_trip', { p_display_name: displayName })) as string
+      }),
+
+    recordPayment: (tripId, t) =>
+      run(async () => {
+        await rpc.recordPayment(db(), tripId, t.from, t.to, t.amount)
+      }),
+    setMyUpi: (tripId, vpa) =>
+      run(async () => {
+        must(await db().rpc('set_my_upi', { p_trip: tripId, p_vpa: vpa ?? '' }))
       }),
 
     closeTrip: (tripId) => run(() => rpc.closeTrip(db(), tripId)),

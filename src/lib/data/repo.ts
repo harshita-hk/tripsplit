@@ -1,7 +1,10 @@
+import type { Transfer } from '@/lib/money/types'
 import type {
+  Activity,
   CreateTripInput,
   ExpenseInput,
   JoinPreview,
+  Payment,
   Role,
   Stop,
   StopInput,
@@ -53,6 +56,9 @@ export interface TripRepo {
   listStops(tripId: string): Promise<Stop[]>
   listExpenses(tripId: string): Promise<TripExpense[]>
   previewJoin(code: string): Promise<JoinPreview | null>
+  listPayments(tripId: string): Promise<Payment[]>
+  /** newest first, at most 30 */
+  listActivity(tripId: string): Promise<Activity[]>
 
   createTrip(input: CreateTripInput): Promise<string>
   joinTrip(code: string, displayName: string): Promise<string>
@@ -70,6 +76,11 @@ export interface TripRepo {
 
   /** Creates the caller's own isolated copy of the Rajasthan demo trip; resolves to its id. */
   startDemo(displayName: string): Promise<string>
+
+  /** allowed on closed trips: settling up happens after closing */
+  recordPayment(tripId: string, transfer: Transfer): Promise<void>
+  /** sets only the caller's own UPI ID; null clears it */
+  setMyUpi(tripId: string, vpa: string | null): Promise<void>
 
   closeTrip(tripId: string): Promise<void>
   reopenTrip(tripId: string): Promise<void>

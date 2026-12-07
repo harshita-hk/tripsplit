@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { Plus, Receipt, Share2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { ActivityFeed } from '@/components/activity/ActivityFeed'
 import { BalanceList } from '@/components/balance/BalanceList'
 import { ExpenseRow } from '@/components/expense/ExpenseRow'
 import { ExpenseSheet } from '@/components/expense/ExpenseSheet'
@@ -14,7 +15,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
 import { card } from '@/components/shared/ui'
 import { InviteCard, shareInvite } from '@/components/trip/InviteCard'
-import { useExpenses, useStops, useTrip } from '@/hooks/useTrip'
+import { useActivity, useExpenses, usePayments, useStops, useTrip } from '@/hooks/useTrip'
 import { netBalances } from '@/lib/money/balances'
 import { formatMoney } from '@/lib/money/format'
 import { settle } from '@/lib/money/settlement'
@@ -24,13 +25,16 @@ export default function TripHome() {
   const { trip, members, me } = useTrip(tripId)
   const expenses = useExpenses(tripId)
   const stops = useStops(tripId)
+  const payments = usePayments(tripId)
+  const activity = useActivity(tripId)
   const [adding, setAdding] = useState(false)
   if (!trip || !me) return null
 
   const list = expenses.data ?? []
-  const net = netBalances(members, list)
+  const paid = payments.data ?? []
+  const net = netBalances(members, list, paid)
   const mine = net.get(me.id) ?? 0
-  const payments = settle(net).length
+  const toSettle = settle(net).length
   const total = list.reduce((sum, e) => sum + e.amount, 0)
   const days = dayNumber(trip.endDate, trip.startDate)
   const day = dayNumber(todayLocal(), trip.startDate)
@@ -66,10 +70,10 @@ export default function TripHome() {
         )}
       </PageHeader>
 
-      {expenses.isPending ? (
+      {expenses.isPending || payments.isPending ? (
         <ListSkeleton />
-      ) : expenses.isError ? (
-        <ErrorState onRetry={() => expenses.refetch()} />
+      ) : expenses.isError || payments.isError ? (
+        <ErrorState onRetry={() => Promise.all([expenses.refetch(), payments.refetch()])} />
       ) : (
         <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start">
           <div className="flex min-w-0 flex-col gap-5">
@@ -80,8 +84,8 @@ export default function TripHome() {
               <p className="text-4xl font-extrabold">{formatMoney(Math.abs(mine), trip.currency)}</p>
               <div className="mt-4 flex items-center justify-between gap-3">
                 <p className="text-xs opacity-80">
-                  Trip total {formatMoney(total, trip.currency)} · {list.length} expenses · {payments}{' '}
-                  payment{payments === 1 ? '' : 's'} to settle
+                  Trip total {formatMoney(total, trip.currency)} · {list.length} expenses · {toSettle}{' '}
+                  payment{toSettle === 1 ? '' : 's'} to settle
                 </p>
                 <Link
                   href={`/t/${tripId}/summary`}
@@ -94,7 +98,7 @@ export default function TripHome() {
 
             <section>
               <h2 className="mb-2 font-extrabold">Balances</h2>
-              <BalanceList trip={trip} members={members} expenses={list} meId={me.id} />
+              <BalanceList trip={trip} members={members} expenses={list} meId={me.id} payments={paid} />
             </section>
 
             <section>
@@ -117,6 +121,18 @@ export default function TripHome() {
                   ))}
                 </ul>
               )}
+            </section>
+
+            <section>
+              <h2 className="mb-2 font-extrabold">Activity</h2>
+              <ActivityFeed
+                items={(activity.data ?? []).slice(0, 8)}
+                members={members}
+                currency={trip.currency}
+                isLoading={activity.isPending}
+                isError={activity.isError}
+                onRetry={() => activity.refetch()}
+              />
             </section>
           </div>
 

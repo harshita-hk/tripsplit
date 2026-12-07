@@ -1,4 +1,4 @@
-const VPA = /^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,64}$/
+const VPA = /^[A-Za-z0-9._-]{2,255}@[A-Za-z][A-Za-z0-9.-]{1,64}$/
 
 export const isValidVpa = (vpa: string): boolean => VPA.test(vpa.trim())
 

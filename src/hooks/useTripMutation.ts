@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { repo, type TripRepo } from '@/lib/data'
 
 export const tripKeys = (tripId: string) =>
-  ['trip', 'members', 'stops', 'expenses'].map((k) => [k, tripId])
+  ['trip', 'members', 'stops', 'expenses', 'payments', 'activity'].map((k) => [k, tripId])
 
 /**
  * Runs any repo write. Errors become toasts and the trip is refetched afterwards,

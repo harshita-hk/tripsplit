@@ -28,6 +28,14 @@ export function useExpenses(tripId: string) {
   return useQuery({ queryKey: ['expenses', tripId], queryFn: () => repo.listExpenses(tripId) })
 }
 
+export function usePayments(tripId: string) {
+  return useQuery({ queryKey: ['payments', tripId], queryFn: () => repo.listPayments(tripId) })
+}
+
+export function useActivity(tripId: string) {
+  return useQuery({ queryKey: ['activity', tripId], queryFn: () => repo.listActivity(tripId) })
+}
+
 export function useJoinPreview(code: string) {
   return useQuery({ queryKey: ['join', code], queryFn: () => repo.previewJoin(code) })
 }

@@ -1,6 +1,6 @@
 import { equalSplit } from '@/lib/money/split'
 import type { Category } from '@/lib/money/types'
-import type { Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
+import type { Activity, Payment, Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
 
 export const DEMO_TRIP_ID = 'demo'
 
@@ -9,6 +9,9 @@ export type TripRecord = {
   members: TripMember[]
   stops: Stop[]
   expenses: TripExpense[]
+  // optional: data saved before these existed does not have them
+  payments?: Payment[]
+  activity?: Activity[]
 }
 
 const startOfDay = (day: string) => `${day}T00:00:00+05:30`
@@ -57,6 +60,14 @@ export function demoTrip(userId: string): TripRecord {
 
   const three = ['m-aman', 'm-riya', 'm-karan']
 
+  const logged = (
+    id: string,
+    kind: string,
+    actor: string,
+    day: string,
+    payload: Record<string, unknown>,
+  ): Activity => ({ id, kind, actor, payload, at: `${day}T20:00:00+05:30` })
+
   return {
     trip: {
       id: DEMO_TRIP_ID,
@@ -82,6 +93,12 @@ export function demoTrip(userId: string): TripRecord {
       stop(3, 'Ajmer', 'car', '2026-12-04T11:10', '2026-12-05T10:00'),
       stop(4, 'Pushkar', 'car', '2026-12-05T10:30', '2026-12-07T08:00', 'Lake ghats at sunset'),
       stop(5, 'Udaipur', 'bus', '2026-12-07T13:30', '2026-12-08T18:00'),
+    ],
+    activity: [
+      logged('a-4', 'expense_added', 'm-karan', '2026-12-04', { title: 'Scooter rental', amount_minor: 120000 }),
+      logged('a-3', 'member_joined', 'm-neha', '2026-12-04', { name: 'Neha' }),
+      logged('a-2', 'expense_added', 'm-riya', '2026-12-02', { title: 'Dinner at Chokhi Dhani', amount_minor: 240000 }),
+      logged('a-1', 'trip_created', 'm-aman', '2026-12-01', { name: 'Rajasthan Trip' }),
     ],
     expenses: [
       expense('e-hotel', 'Hotel Pearl Palace', 900000, 'stay', '2026-12-01', 'm-aman', three, true),

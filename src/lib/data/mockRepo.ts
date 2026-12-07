@@ -1,5 +1,6 @@
 import { eligibleMembers, toLocalDay } from '@/lib/money/eligibility'
 import { equalSplit, validateExact } from '@/lib/money/split'
+import { isValidVpa } from '@/lib/upi'
 import { RepoError, type TripRepo } from './repo'
 import { DEMO_TRIP_ID, demoTrip, type TripRecord } from './seed'
 import type { Stop, TripMember } from './types'
@@ -90,6 +91,14 @@ export function createMockRepo(
     if (r.trip.status === 'closed') throw new RepoError('trip_closed')
   }
 
+  /** Mirrors private.log_activity in the database. */
+  const log = (r: TripRecord, kind: string, payload: Record<string, unknown> = {}, actor?: string) => {
+    r.activity = [
+      { id: newId(), kind, actor: actor ?? me(r).id, payload, at: now().toISOString() },
+      ...(r.activity ?? []),
+    ].slice(0, 100)
+  }
+
   const nextColor = (r: TripRecord) => (r.members.length % 4) + 1
   const byPosition = (a: Stop, b: Stop) => a.position - b.position
   const byCode = (db: Db, code: string) =>
@@ -124,6 +133,12 @@ export function createMockRepo(
     },
     async listExpenses(tripId) {
       return load()[tripId]?.expenses ?? []
+    },
+    async listPayments(tripId) {
+      return load()[tripId]?.payments ?? []
+    },
+    async listActivity(tripId) {
+      return (load()[tripId]?.activity ?? []).slice(0, 30)
     },
     async previewJoin(code) {
       const r = byCode(load(), code)
@@ -196,6 +211,7 @@ export function createMockRepo(
           stops: [stop(1, input.origin), stop(2, input.destination)],
           expenses: [],
         }
+        log(db[id], 'trip_created', { name })
         return id
       })
     },
@@ -215,6 +231,7 @@ export function createMockRepo(
           joinedAt: now().toISOString(),
           leftAt: null,
         })
+        log(r, 'member_joined', { name: displayName.trim() })
         return r.trip.id
       })
     },
@@ -232,6 +249,7 @@ export function createMockRepo(
         if (id === null) {
           const created: Stop = { ...fields, name, id: newId(), version: 1 }
           r.stops.push(created)
+          log(r, 'stop_added', { name })
           return created
         }
         const stop = r.stops.find((s) => s.id === id)
@@ -242,6 +260,7 @@ export function createMockRepo(
         const lat = fields.lat ?? (renamed ? null : stop.lat)
         const lng = fields.lng ?? (renamed ? null : stop.lng)
         Object.assign(stop, fields, { name, lat, lng, version: stop.version + 1 })
+        log(r, 'stop_updated', { name })
         return stop
       })
     },
@@ -253,6 +272,7 @@ export function createMockRepo(
         const sorted = [...r.stops].sort(byPosition)
         if (sorted[0].id === stopId || sorted[sorted.length - 1].id === stopId)
           throw new RepoError('invalid', 'The start and destination cannot be removed.')
+        log(r, 'stop_deleted', { name: r.stops.find((s) => s.id === stopId)?.name })
         r.stops = r.stops.filter((s) => s.id !== stopId)
       })
     },
@@ -290,11 +310,13 @@ export function createMockRepo(
         if (id === null) {
           const created = { ...next, id: newId(), version: 1 }
           r.expenses.push(created)
+          log(r, 'expense_added', { title: next.title, amount_minor: next.amount })
           return created.id
         }
         const existing = r.expenses.find((e) => e.id === id)
         if (!existing || existing.version !== version) throw new RepoError('conflict')
         Object.assign(existing, next, { version: existing.version + 1 })
+        log(r, 'expense_updated', { title: next.title, amount_minor: next.amount })
         return id
       })
     },
@@ -305,6 +327,7 @@ export function createMockRepo(
         requireOpen(r)
         const existing = r.expenses.find((e) => e.id === expenseId)
         if (!existing || existing.version !== version) throw new RepoError('conflict')
+        log(r, 'expense_deleted', { title: existing.title })
         r.expenses = r.expenses.filter((e) => e.id !== expenseId)
       })
     },
@@ -319,6 +342,7 @@ export function createMockRepo(
         if (leftAt && m.role === 'admin' && !otherAdmin(r, memberId))
           throw new RepoError('invalid', 'Make someone else an admin first.')
         m.leftAt = leftAt
+        log(r, leftAt ? 'member_left' : 'member_returned', { member: memberId })
       })
     },
     async setMemberRole(memberId, role) {
@@ -328,6 +352,7 @@ export function createMockRepo(
         if (role === 'member' && !otherAdmin(r, memberId))
           throw new RepoError('invalid', 'A trip needs at least one admin.')
         r.members.find((x) => x.id === memberId)!.role = role
+        log(r, 'role_changed', { member: memberId, role })
       })
     },
     async addGuest(tripId, name, joinedAt) {
@@ -344,6 +369,7 @@ export function createMockRepo(
           joinedAt,
           leftAt: null,
         })
+        log(r, 'guest_added', { name: name.trim() })
       })
     },
 
@@ -352,12 +378,32 @@ export function createMockRepo(
       return DEMO_TRIP_ID
     },
 
+    async recordPayment(tripId, { from, to, amount }) {
+      write((db) => {
+        const r = record(db, tripId)
+        me(r)
+        const known = (id: string) => r.members.some((m) => m.id === id)
+        if (!Number.isInteger(amount) || amount <= 0 || from === to || !known(from) || !known(to))
+          throw new RepoError('invalid')
+        r.payments = [...(r.payments ?? []), { id: newId(), from, to, amount, paidAt: now().toISOString() }]
+        log(r, 'payment_recorded', { from, to, amount_minor: amount })
+      })
+    },
+    async setMyUpi(tripId, vpa) {
+      write((db) => {
+        const value = vpa?.trim() || null
+        if (value && !isValidVpa(value)) throw new RepoError('invalid', 'That does not look like a UPI ID.')
+        me(record(db, tripId)).upiVpa = value
+      })
+    },
+
     async closeTrip(tripId) {
       write((db) => {
         const r = record(db, tripId)
         requireAdmin(r)
         r.trip.status = 'closed'
         r.trip.closedAt = now().toISOString()
+        log(r, 'trip_closed')
       })
     },
     async reopenTrip(tripId) {
@@ -366,6 +412,7 @@ export function createMockRepo(
         requireAdmin(r)
         r.trip.status = 'open'
         r.trip.closedAt = null
+        log(r, 'trip_reopened')
       })
     },
   }

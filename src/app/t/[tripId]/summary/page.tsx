@@ -15,7 +15,7 @@ import { DailyChart } from '@/components/summary/DailyChart'
 import { PaidVsConsumed } from '@/components/summary/PaidVsConsumed'
 import { SettlementList } from '@/components/summary/SettlementList'
 import { StatTiles } from '@/components/summary/StatTiles'
-import { useExpenses, useTrip } from '@/hooks/useTrip'
+import { useExpenses, usePayments, useTrip } from '@/hooks/useTrip'
 import { useTripMutation } from '@/hooks/useTripMutation'
 import { netBalances, summary } from '@/lib/money/balances'
 import { toLocalDay } from '@/lib/money/eligibility'
@@ -27,11 +27,13 @@ export default function SummaryPage() {
   const tripId = String(useParams<{ tripId: string }>().tripId)
   const { trip, members, isAdmin } = useTrip(tripId)
   const expenses = useExpenses(tripId)
+  const payments = usePayments(tripId)
   const mutation = useTripMutation(tripId)
   const [confirming, setConfirming] = useState(false)
   if (!trip) return null
 
   const list = expenses.data ?? []
+  const paid = payments.data ?? []
   const totals = summary(members, list)
   const money = (v: number) => formatMoney(v, trip.currency)
   const average = members.length ? equalSplit(totals.total, members.map((m) => m.id))[0].amount : 0
@@ -55,10 +57,10 @@ export default function SummaryPage() {
         }
       />
 
-      {expenses.isPending ? (
+      {expenses.isPending || payments.isPending ? (
         <ListSkeleton />
-      ) : expenses.isError ? (
-        <ErrorState onRetry={() => expenses.refetch()} />
+      ) : expenses.isError || payments.isError ? (
+        <ErrorState onRetry={() => Promise.all([expenses.refetch(), payments.refetch()])} />
       ) : list.length === 0 ? (
         <EmptyState Icon={ChartPie} title="Nothing to summarise yet" text="Add expenses to see the breakdown.">
           <Link href={`/t/${tripId}/expenses`} className="font-semibold text-accent-text">
@@ -79,7 +81,15 @@ export default function SummaryPage() {
             <CategoryChart byCategory={totals.byCategory} total={totals.total} currency={trip.currency} />
             <DailyChart byDay={totals.byDay} startDate={trip.startDate} currency={trip.currency} />
             <PaidVsConsumed members={members} perPerson={totals.perPerson} currency={trip.currency} />
-            <SettlementList transfers={settle(netBalances(members, list))} members={members} currency={trip.currency} />
+            <SettlementList
+              transfers={settle(netBalances(members, list, paid))}
+              members={members}
+              currency={trip.currency}
+              tripName={trip.name}
+              payments={paid}
+              // the mutation already toasts failures
+              onMarkPaid={(t) => mutation.mutateAsync((r) => r.recordPayment(tripId, t)).catch(() => {})}
+            />
           </div>
         </>
       )}

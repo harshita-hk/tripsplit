@@ -3,9 +3,11 @@
 import { useState } from 'react'
 import { useParams } from 'next/navigation'
 import { UserPlus } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MemberRow } from '@/components/people/MemberRow'
+import { UpiField } from '@/components/people/UpiField'
 import { BottomSheet } from '@/components/shared/BottomSheet'
 import { todayLocal } from '@/components/shared/dates'
 import { Field } from '@/components/shared/Field'
@@ -41,7 +43,22 @@ export default function PeoplePage() {
         subtitle={`${members.length} member${members.length === 1 ? '' : 's'}${isAdmin ? ' · you are admin' : ''}`}
       />
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[2fr_3fr] lg:items-start">
-        <InviteCard trip={trip} />
+        <div className="flex flex-col gap-5">
+          <InviteCard trip={trip} />
+          {trip.currency === 'INR' && (
+            <UpiField
+              // remount when the saved value changes elsewhere
+              key={me.upiVpa ?? ''}
+              saved={me.upiVpa ?? ''}
+              saving={mutation.isPending}
+              onSave={(vpa) =>
+                mutation.mutate((r) => r.setMyUpi(tripId, vpa), {
+                  onSuccess: () => toast.success(vpa ? 'UPI ID saved' : 'UPI ID removed'),
+                })
+              }
+            />
+          )}
+        </div>
         <section>
           <h2 className="mb-2 font-extrabold">Members</h2>
           <ul className={`${card} divide-y`}>

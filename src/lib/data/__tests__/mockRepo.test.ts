@@ -69,6 +69,29 @@ describe('mockRepo', () => {
     expect(await repo.listMembers(id)).toHaveLength(1)
   })
 
+  it('records payments, which settle the balance even on a closed trip', async () => {
+    const repo = createMockRepo(undefined)
+    await repo.closeTrip('demo')
+    await repo.recordPayment('demo', { from: 'm-karan', to: 'm-aman', amount: 290000 })
+    const net = netBalances(
+      await repo.listMembers('demo'),
+      await repo.listExpenses('demo'),
+      await repo.listPayments('demo'),
+    )
+    expect(net.get('m-karan')).toBe(0)
+    expect(settle(net)).toHaveLength(2)
+    expect((await repo.listActivity('demo'))[0].kind).toBe('payment_recorded')
+  })
+
+  it('sets and clears the caller\'s UPI ID', async () => {
+    const repo = createMockRepo(undefined)
+    await repo.setMyUpi('demo', 'aman@okbank')
+    expect((await repo.listMembers('demo'))[0].upiVpa).toBe('aman@okbank')
+    await expect(repo.setMyUpi('demo', 'nope')).rejects.toMatchObject({ code: 'invalid' })
+    await repo.setMyUpi('demo', null)
+    expect((await repo.listMembers('demo'))[0].upiVpa).toBeNull()
+  })
+
   it('stops the last admin from stepping down', async () => {
     const repo = createMockRepo(undefined)
     await expect(repo.setMemberRole('m-aman', 'member')).rejects.toMatchObject({ code: 'invalid' })

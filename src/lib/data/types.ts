@@ -1,4 +1,4 @@
-import type { Category, Expense, Member } from '@/lib/money/types'
+import type { Category, Expense, Member, Transfer } from '@/lib/money/types'
 
 export type TravelMode = 'car' | 'bus' | 'train' | 'flight' | 'bike' | 'walk'
 export const TRAVEL_MODES: readonly TravelMode[] = ['car', 'bus', 'train', 'flight', 'bike', 'walk']
@@ -21,6 +21,8 @@ export type Trip = {
 export type TripMember = Member & {
   userId: string | null // null = guest without a device
   color: number // 1..4 → --avatar-N
+  /** optional UPI ID, used for "Pay via UPI" */
+  upiVpa?: string | null
 }
 
 export type Stop = {
@@ -81,4 +83,15 @@ export type JoinPreview = {
   startDate: string
   endDate: string
   alreadyMember: boolean
+}
+
+/** A settlement someone marked as paid. */
+export type Payment = Transfer & { id: string; paidAt: string }
+
+export type Activity = {
+  id: string
+  kind: string
+  actor: string | null // member id
+  payload: Record<string, unknown>
+  at: string
 }
