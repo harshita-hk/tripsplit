@@ -1,0 +1,165 @@
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
+import { Plus, Receipt, Share2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { BalanceList } from '@/components/balance/BalanceList'
+import { ExpenseRow } from '@/components/expense/ExpenseRow'
+import { ExpenseSheet } from '@/components/expense/ExpenseSheet'
+import { dayNumber, formatRange, todayLocal } from '@/components/shared/dates'
+import { MODE_META } from '@/components/shared/meta'
+import { PageHeader } from '@/components/shared/PageHeader'
+import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
+import { card } from '@/components/shared/ui'
+import { InviteCard, shareInvite } from '@/components/trip/InviteCard'
+import { useExpenses, useStops, useTrip } from '@/hooks/useTrip'
+import { netBalances } from '@/lib/money/balances'
+import { formatMoney } from '@/lib/money/format'
+import { settle } from '@/lib/money/settlement'
+
+export default function TripHome() {
+  const tripId = String(useParams<{ tripId: string }>().tripId)
+  const { trip, members, me } = useTrip(tripId)
+  const expenses = useExpenses(tripId)
+  const stops = useStops(tripId)
+  const [adding, setAdding] = useState(false)
+  if (!trip || !me) return null
+
+  const list = expenses.data ?? []
+  const net = netBalances(members, list)
+  const mine = net.get(me.id) ?? 0
+  const payments = settle(net).length
+  const total = list.reduce((sum, e) => sum + e.amount, 0)
+  const days = dayNumber(trip.endDate, trip.startDate)
+  const day = dayNumber(todayLocal(), trip.startDate)
+  const when = day < 1 ? formatRange(trip.startDate, trip.endDate) : day > days ? 'Trip over' : `Day ${day} of ${days}`
+  const today = todayLocal()
+  const nextStop = stops.data?.find((s) => s.arriveAt && s.arriveAt.slice(0, 10) >= today)
+  const recent = [...list].sort((a, b) => b.spentOn.localeCompare(a.spentOn)).slice(0, 3)
+  const closed = trip.status === 'closed'
+
+  return (
+    <>
+      <PageHeader
+        title={trip.name}
+        subtitle={`${when} · ${members.filter((m) => !m.leftAt).length} travellers${nextStop ? ` · next: ${nextStop.name}` : ''}`}
+      >
+        <Button
+          variant="outline"
+          size="icon-lg"
+          className="rounded-xl"
+          aria-label="Share invite"
+          onClick={() => shareInvite(trip)}
+        >
+          <Share2 />
+        </Button>
+        {!closed && (
+          <Button
+            className="hidden h-9 rounded-xl bg-accent font-bold text-accent-foreground hover:bg-accent/85 lg:inline-flex"
+            onClick={() => setAdding(true)}
+          >
+            <Plus /> Add expense
+          </Button>
+        )}
+      </PageHeader>
+
+      {expenses.isPending ? (
+        <ListSkeleton />
+      ) : expenses.isError ? (
+        <ErrorState onRetry={() => expenses.refetch()} />
+      ) : (
+        <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[3fr_2fr] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-5">
+            <section className="rounded-3xl bg-primary p-5 text-primary-foreground">
+              <p className="text-sm font-semibold opacity-80">
+                {mine > 0 ? 'You’re owed' : mine < 0 ? 'You owe' : 'You’re all square'}
+              </p>
+              <p className="text-4xl font-extrabold">{formatMoney(Math.abs(mine), trip.currency)}</p>
+              <div className="mt-4 flex items-center justify-between gap-3">
+                <p className="text-xs opacity-80">
+                  Trip total {formatMoney(total, trip.currency)} · {list.length} expenses · {payments}{' '}
+                  payment{payments === 1 ? '' : 's'} to settle
+                </p>
+                <Link
+                  href={`/t/${tripId}/summary`}
+                  className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground"
+                >
+                  Settle up
+                </Link>
+              </div>
+            </section>
+
+            <section>
+              <h2 className="mb-2 font-extrabold">Balances</h2>
+              <BalanceList trip={trip} members={members} expenses={list} meId={me.id} />
+            </section>
+
+            <section>
+              <div className="mb-2 flex items-center justify-between">
+                <h2 className="font-extrabold">Recent expenses</h2>
+                <Link href={`/t/${tripId}/expenses`} className="text-sm font-bold text-accent-text">
+                  See all
+                </Link>
+              </div>
+              {recent.length === 0 ? (
+                <EmptyState Icon={Receipt} title="No expenses yet" text="Add the first one and balances appear here.">
+                  {!closed && <Button onClick={() => setAdding(true)}>Add expense</Button>}
+                </EmptyState>
+              ) : (
+                <ul className={`${card} divide-y`}>
+                  {recent.map((e) => (
+                    <li key={e.id}>
+                      <ExpenseRow expense={e} members={members} trip={trip} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
+          <aside className="hidden min-w-0 flex-col gap-5 lg:flex">
+            <section className={`${card} p-4`}>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="font-extrabold">Route</h2>
+                <Link href={`/t/${tripId}/route`} className="text-sm font-bold text-accent-text">
+                  Edit route
+                </Link>
+              </div>
+              <ol className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+                {(stops.data ?? []).map((s) => {
+                  const mode = s.modeFromPrev ? MODE_META[s.modeFromPrev] : null
+                  return (
+                    <li key={s.id} className="flex items-center gap-2">
+                      {mode && (
+                        <span className="flex items-center gap-1 rounded-full bg-accent-soft px-2 py-1 text-xs text-accent-soft-fg">
+                          <mode.Icon className="size-3.5" /> {mode.label}
+                        </span>
+                      )}
+                      {s.name}
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+            <InviteCard trip={trip} />
+          </aside>
+        </div>
+      )}
+
+      {!closed && (
+        <Button
+          aria-label="Add expense"
+          className="fixed right-5 bottom-24 z-40 size-14 rounded-full bg-accent text-accent-foreground shadow-xl hover:bg-accent/85 lg:hidden"
+          onClick={() => setAdding(true)}
+        >
+          <Plus className="size-7" />
+        </Button>
+      )}
+      {adding && (
+        <ExpenseSheet trip={trip} members={members} me={me} expense={null} onClose={() => setAdding(false)} />
+      )}
+    </>
+  )
+}
