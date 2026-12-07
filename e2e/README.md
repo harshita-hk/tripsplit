@@ -21,5 +21,6 @@ If you see `429 over_request_rate_limit`, wait for the window to pass or raise t
 (Authentication → Rate Limits).
 
 `realtime.spec.ts` needs **two** anonymous sign-ins per project (one more than the shared session), so it is the first
-spec to fail with a 429 when the project's anonymous rate limit is used up. Status on 8 Dec 2026: the other specs pass
-on mobile and desktop; realtime is blocked only by that external limit and passes once sign-ups work.
+spec to fail with a 429 when the project's anonymous rate limit is used up.
+
+Status on 8 Dec 2026: all 14 tests (7 specs x mobile/desktop) pass after the anonymous sign-in limit was raised.
