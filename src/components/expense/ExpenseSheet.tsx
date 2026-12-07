@@ -81,6 +81,12 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
     setPicked(next)
   }
 
+  // the form was built from an older version (or the expense is gone): drop it so the latest data shows
+  const closeIfStale = (error: unknown) => {
+    const code = (error as { code?: string }).code
+    if (code === 'conflict' || code === 'not_found') onClose()
+  }
+
   function save(event: React.FormEvent) {
     event.preventDefault()
     if (!canSave) return
@@ -103,6 +109,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
           toast.success(expense ? 'Expense updated' : 'Expense added')
           onClose()
         },
+        onError: closeIfStale,
       },
     )
   }
@@ -244,7 +251,10 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
               disabled={mutation.isPending}
               onClick={() => {
                 if (!window.confirm(`Delete “${expense.title}”?`)) return
-                mutation.mutate((r) => r.deleteExpense(expense.id, expense.version), { onSuccess: onClose })
+                mutation.mutate((r) => r.deleteExpense(expense.id, expense.version), {
+                  onSuccess: onClose,
+                  onError: closeIfStale,
+                })
               }}
             >
               Delete expense
