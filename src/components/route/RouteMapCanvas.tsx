@@ -32,8 +32,9 @@ function FitBounds({ stops }: { stops: Located[] }) {
   const key = stops.map((s) => `${s.lat},${s.lng}`).join('|')
   useEffect(() => {
     const points = key.split('|').map((p) => p.split(',').map(Number) as [number, number])
-    if (points.length === 1) map.setView(points[0], 10)
-    else map.fitBounds(points, { padding: [28, 28] })
+    // no animation: stops arrive one by one, and an interrupted zoom leaves the map half-scaled
+    if (points.length === 1) map.setView(points[0], 10, { animate: false })
+    else map.fitBounds(points, { padding: [28, 28], animate: false })
   }, [map, key])
   return null
 }
