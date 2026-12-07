@@ -53,6 +53,8 @@ begin
   assert (select mode_from_prev from public.stops where trip_id = v_trip and position = 2) = 'car', 'destination mode car';
   select id into m_admin from public.members where trip_id = v_trip and user_id = u_admin;
   assert (select role from public.members where id = m_admin) = 'admin', 'creator is admin';
+  -- 0008: creator counts from the trip's first day (IST)
+  assert (select (joined_at at time zone 'Asia/Kolkata')::date from public.members where id = m_admin) = date '2026-12-01', 'creator joined on trip day one';
 
   -- ===== join_trip: idempotent =====
   perform pg_temp.as_user(u_late);
@@ -143,15 +145,16 @@ begin
   assert (select deleted_at is not null from public.expenses where id = v_e), 'soft deleted';
 
   -- ===== stops: version, ordering, renormalise =====
-  v_stop := public.upsert_stop(v_trip, null, 'Ajmer', 1.5, null, null, null, 'bus', null, null, null);
+  v_stop := public.upsert_stop(v_trip, null, 'Ajmer', 1.5, null, null, null, 'bus', 26.4, 74.6, null);
   assert v_stop.version = 1, 'new stop v1';
-  v_stop2 := public.upsert_stop(v_trip, v_stop.id, 'Ajmer City', 1.5, null, null, 'n', 'train', null, null, 1);
+  v_stop2 := public.upsert_stop(v_trip, v_stop.id, 'Ajmer', 1.5, null, null, 'n', 'train', null, null, 1);
+  assert v_stop2.lat = 26.4 and v_stop2.lng = 74.6, 'omitted coordinates are kept (0006)';
   assert v_stop2.version = 2 and v_stop2.mode_from_prev = 'train', 'stop updated';
   perform pg_temp.expect_err(format($q$select public.upsert_stop(%L, %L, 'stale', 1.5, null, null, null, 'car', null, null, 1)$q$, v_trip, v_stop.id), 'conflict');
   perform pg_temp.expect_err(format($q$select public.upsert_stop(%L, null, 'x', 9, null, null, null, 'rocket', null, null, null)$q$, v_trip), 'invalid');
   perform public.renormalise_stops(v_trip);
   assert (select array_agg(position order by position) from public.stops where trip_id = v_trip) = array[1, 2, 3]::double precision[], 'renormalised 1..3';
-  assert (select name from public.stops where trip_id = v_trip and position = 2) = 'Ajmer City', 'order preserved';
+  assert (select name from public.stops where trip_id = v_trip and position = 2) = 'Ajmer', 'order preserved';
   perform public.delete_stop(v_stop.id);
   perform pg_temp.expect_err(format('select public.delete_stop(%L)', (select id from public.stops where trip_id = v_trip and position = 1)), 'invalid');
 
