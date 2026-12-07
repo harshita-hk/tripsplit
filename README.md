@@ -34,7 +34,7 @@ To see collaboration, open the invite link from the People tab in another browse
 - Arrival and departure times, length of stay and notes per stop.
 
 **Expenses**
-- Title, amount, category (stay, food, transport, activities, shopping, other), date, one payer and a chosen set of people.
+- Title, amount, category (Stay, Food, Transport, Activities, Shopping, Other), date, one payer and a chosen set of people.
 - Equal split or exact amounts per person.
 - Late joiners and early leavers are left out by default; an admin can include them.
 - Costs booked in advance can be flagged as fixed.
@@ -58,17 +58,25 @@ To see collaboration, open the invite link from the People tab in another browse
 
 ## Screenshots
 
-| Home | Route and map | Add expense (late joiner greyed out) |
+| Start page | Home | Route and map |
 |---|---|---|
-| <img src="docs/screenshots/home-light.png" width="260" alt="Trip home with balances"> | <img src="docs/screenshots/route-light.png" width="260" alt="Route with map and travel modes"> | <img src="docs/screenshots/add-expense-light.png" width="260" alt="Add expense sheet with Neha not selected"> |
+| <img src="docs/screenshots/landing-light.png" width="260" alt="Start page with the demo trip button"> | <img src="docs/screenshots/home-light.png" width="260" alt="Trip home with balances and Add expense"> | <img src="docs/screenshots/route-light.png" width="260" alt="Route with map and travel modes"> |
 
-| Summary and settlement | Home, dark | Summary, dark |
+| Add expense (late joiner greyed out) | Summary: Stay, Food and Transport, then settlement | Home, dark |
 |---|---|---|
-| <img src="docs/screenshots/summary-light.png" width="260" alt="Charts and settlement plan"> | <img src="docs/screenshots/home-dark.png" width="260" alt="Trip home in dark mode"> | <img src="docs/screenshots/summary-dark.png" width="260" alt="Summary in dark mode"> |
+| <img src="docs/screenshots/add-expense-light.png" width="260" alt="Add expense sheet with Neha not selected"> | <img src="docs/screenshots/summary-light.png" width="260" alt="Charts by category and day, and the settlement plan"> | <img src="docs/screenshots/home-dark.png" width="260" alt="Trip home in dark mode"> |
 
-Desktop:
+| Summary, dark |
+|---|
+| <img src="docs/screenshots/summary-dark.png" width="260" alt="Summary in dark mode"> |
+
+Desktop home:
 
 <img src="docs/screenshots/home-desktop.png" width="820" alt="Trip home on a desktop screen">
+
+Desktop route, with the timeline beside the map:
+
+<img src="docs/screenshots/route-desktop.png" width="820" alt="Route timeline and map side by side on a desktop screen">
 
 ## Tech stack and open-source libraries
 
@@ -82,7 +90,7 @@ Desktop:
 | Charts | [Recharts](https://recharts.org) |
 | Map | [Leaflet](https://leafletjs.com), `react-leaflet`; tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), place lookup by [Nominatim](https://nominatim.org) |
 | Other | `qrcode.react`, `@google/genai` (optional suggestions), Plus Jakarta Sans font |
-| Tests and tooling | [Vitest](https://vitest.dev), ESLint |
+| Tests and tooling | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), ESLint |
 | Hosting | [Vercel](https://vercel.com) |
 
 ## Architecture
@@ -188,6 +196,12 @@ You need Node.js 22.12 or newer and a Supabase project.
 
    ```bash
    npm test
+   ```
+
+   Browser tests run against the Supabase project in `.env.local` and create demo data there. Install the browser once with `npx playwright install chromium`, then:
+
+   ```bash
+   npm run e2e
    ```
 
 Without the two `NEXT_PUBLIC_SUPABASE_*` values the app runs on sample data stored in your browser, which is handy for UI work.
