@@ -59,8 +59,14 @@ describe('eligibleMembers', () => {
     expect(eligibleMembers(members, '2026-12-05', false).map((x) => x.id)).not.toContain('leaver')
   })
 
-  it('fixed costs include every member who has not left, even late joiners', () => {
-    const ids = eligibleMembers(members, '2026-12-02', true).map((x) => x.id)
-    expect(ids).toEqual(['early', 'late'])
+  it('fixed cost entered later still excludes late joiner', () => {
+    const ids = eligibleMembers(members, '2026-12-01', true).map((x) => x.id)
+    expect(ids).toEqual(['early', 'leaver'])
+  })
+
+  it('fixed is only a label: same result as a non-fixed expense on any day', () => {
+    for (const day of ['2026-12-01', '2026-12-04', '2026-12-05', '2026-12-09']) {
+      expect(eligibleMembers(members, day, true)).toEqual(eligibleMembers(members, day, false))
+    }
   })
 })

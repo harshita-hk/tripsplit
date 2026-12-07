@@ -15,7 +15,12 @@ export function isActiveOn(m: Member, day: string): boolean {
   return m.leftAt === null || toLocalDay(m.leftAt) > day
 }
 
-/** Fixed (booked in advance) costs default to everyone who has not left; others by active date. */
-export function eligibleMembers(members: Member[], day: string, isFixed: boolean): Member[] {
-  return members.filter((m) => (isFixed ? m.leftAt === null : isActiveOn(m, day)))
+/**
+ * Members eligible for an expense dated `day`. `isFixed` is only a label (booked in
+ * advance) and does not change eligibility: a Day 1 hotel entered after a Day 4 joiner
+ * arrives must not default-include them. The parameter is kept for API stability.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function eligibleMembers(members: Member[], day: string, _isFixed: boolean): Member[] {
+  return members.filter((m) => isActiveOn(m, day))
 }

@@ -65,7 +65,7 @@ Supabase anonymous sign-in. First visit asks for a display name. Join flow: `/jo
 
 ### Money rules (deterministic)
 - All amounts in integer minor units (paise).
-- **Eligibility default** for an expense dated D: members with `joined_at::date ≤ D` and (`left_at` null or `left_at::date > D`). Fixed costs (`is_fixed`) default to all current members. UI preselects eligible; admin may tick ineligible people (explicit include). Non-admins cannot include ineligible people.
+- **Eligibility default** for an expense dated D: members with `joined_at::date ≤ D` and (`left_at` null or `left_at::date > D`). Fixed costs (`is_fixed`) use the same date rule as other expenses (the flag is only a label), so a Day 1 hotel entered later does not default-include a Day 4 joiner. UI preselects eligible; admin may tick ineligible people (explicit include). Non-admins cannot include ineligible people.
 - **Equal split**: base = floor(total / n); remainder r distributed +1 to the first r participants sorted by member id (stable, deterministic).
 - **Exact split**: sum(shares) must equal total; else reject.
 - Shares are frozen at write time; later joins/leaves do not rewrite history. Editing an expense recomputes its shares.
