@@ -5,6 +5,7 @@ import { useParams } from 'next/navigation'
 import { Plus, Receipt } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ExpenseRow } from '@/components/expense/ExpenseRow'
+import { ExportCsvButton } from '@/components/expense/ExportCsvButton'
 import { ExpenseSheet } from '@/components/expense/ExpenseSheet'
 import { dayLabel, formatDay } from '@/components/shared/dates'
 import { PageHeader } from '@/components/shared/PageHeader'
@@ -30,6 +31,7 @@ export default function ExpensesPage() {
   return (
     <>
       <PageHeader title="Expenses" subtitle={`${list.length} entries · ${formatMoney(total, trip.currency)}`}>
+        <ExportCsvButton expenses={list} members={members} currency={trip.currency} tripName={trip.name} />
         {!closed && (
           <Button
             className="h-9 rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/85"

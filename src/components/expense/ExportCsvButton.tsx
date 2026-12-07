@@ -32,11 +32,14 @@ export function ExportCsvButton({
   return (
     <Button
       variant="outline"
-      className="h-11 w-full rounded-lg font-bold"
+      size="icon-lg"
+      className="rounded-md"
+      aria-label="Export CSV"
+      title="Export CSV"
       disabled={expenses.length === 0}
       onClick={download}
     >
-      <Download /> Export CSV
+      <Download />
     </Button>
   )
 }
