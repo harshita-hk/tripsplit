@@ -42,5 +42,11 @@ export function useJoinPreview(code: string) {
 
 /** The signed-in user's trips. Lists nothing (and signs nobody in) when there is no session yet. */
 export function useMyTrips() {
-  return useQuery({ queryKey: ['my-trips'], queryFn: () => repo.listMyTrips() })
+  return useQuery({
+    queryKey: ['my-trips'],
+    queryFn: () => repo.listMyTrips(),
+    // always fresh when the start page opens (a trip may have just been created or changed)
+    staleTime: 0,
+    refetchOnMount: 'always',
+  })
 }

@@ -8,6 +8,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/shared/Field'
+import { MyTrips } from '@/components/trip/MyTrips'
 import { accentCta, card, cta, field } from '@/components/shared/ui'
 import { repo } from '@/lib/data'
 
@@ -94,6 +95,9 @@ export default function Landing() {
           <Button disabled={busy} onClick={openDemo} className={`${accentCta} mt-4 w-full lg:w-auto lg:px-6`}>
             {busy ? 'Opening demo…' : 'Try the demo trip — no sign-up'}
           </Button>
+          <div className="mt-6">
+            <MyTrips />
+          </div>
         </div>
 
         <div className="flex flex-col gap-4">
