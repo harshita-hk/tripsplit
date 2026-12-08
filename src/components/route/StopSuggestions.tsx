@@ -2,13 +2,25 @@
 
 import { useId, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, ChevronDown, Plus, Sparkles } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  Map as MapIcon,
+  Lightbulb,
+  MapPin,
+  Plus,
+  RotateCw,
+  Sparkles,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStops, useTrip } from '@/hooks/useTrip'
 import { useTripMutation } from '@/hooks/useTripMutation'
 import { repo, type Stop } from '@/lib/data'
 import { geocode } from '@/lib/geo/geocode'
+import { searchUrl } from '@/lib/maps/googleMapsUrls'
 import { appendNote, hasNoteLine, isAddedAfter, stopFromIdea, tryLine } from '@/lib/route/ideas'
 import { needsRenormalise } from '@/lib/route/position'
 import type { SuggestRequest, SuggestResponse } from '@/lib/suggest/suggestions'
@@ -28,43 +40,132 @@ async function fetchSuggestions(body: SuggestRequest): Promise<SuggestResponse> 
 const usable = (data: SuggestResponse | undefined) => (data && !('unavailable' in data) ? data : null)
 
 type Action = {
-  label: string
   /** what a screen reader hears, naming the item */
   name: (item: string) => string
   added: (item: string) => boolean
   run: (item: string) => void
 }
 
-/** `action` is left out when nothing can be added (closed trip). */
-function List({ title, items, action, busy }: { title: string; items: string[]; action?: Action; busy: boolean }) {
+function Section({ Icon, title, children }: { Icon: LucideIcon; title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-2 flex items-center gap-2 text-base font-semibold">
+        <Icon className="size-4.5 text-accent-text" aria-hidden />
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+/** One card per place. `action` is left out when nothing can be added (closed trip). */
+function Places({ items, near, action, busy }: { items: string[]; near: string; action?: Action; busy: boolean }) {
   if (!items.length) return null
   return (
-    <div>
-      <p className="text-xs font-bold text-muted-foreground uppercase">{title}</p>
-      <ul className={action ? 'divide-y' : 'list-inside list-disc'}>
-        {items.map((item) => {
-          if (!action) return <li key={item}>{item}</li>
-          const added = action.added(item)
+    <Section Icon={MapPin} title={`Places to visit (${items.length})`}>
+      <ul className="flex flex-col gap-2">
+        {items.map((place) => {
+          const added = action?.added(place)
           return (
-            <li key={item} className="flex min-h-11 items-center justify-between gap-2 py-0.5">
-              <span className="min-w-0 break-words">{item}</span>
+            <li key={place} className="flex min-h-14 items-center gap-2 rounded-lg border bg-muted/50 py-1.5 pr-1 pl-2">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-soft-fg">
+                <MapPin className="size-4" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1 font-medium break-words">{place}</span>
+              {action && (
+                <button
+                  type="button"
+                  disabled={added || busy}
+                  aria-label={added ? `${place} added` : action.name(place)}
+                  onClick={() => action.run(place)}
+                  className={cn(
+                    'flex h-10 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs font-bold',
+                    added ? 'text-success' : 'border bg-card text-accent-text disabled:opacity-50',
+                  )}
+                >
+                  {added ? <Check className="size-3.5" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
+                  {added ? 'Added' : 'Add to route'}
+                </button>
+              )}
+              <a
+                href={searchUrl({ name: `${place}, ${near}` })}
+                target="_blank"
+                rel="noopener"
+                aria-label={`Find ${place} on Google Maps`}
+                className="flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+              >
+                <MapIcon className="size-4" aria-hidden />
+              </a>
+            </li>
+          )
+        })}
+      </ul>
+    </Section>
+  )
+}
+
+const chip = 'flex min-h-10 items-center gap-1.5 rounded-full bg-accent-soft px-3.5 py-1.5 text-left font-medium text-accent-soft-fg'
+
+/** Dishes as chips; tapping one saves it to the stop's notes. */
+function Food({ items, action, busy }: { items: string[]; action?: Action; busy: boolean }) {
+  if (!items.length) return null
+  return (
+    <Section Icon={UtensilsCrossed} title={`Local food (${items.length})`}>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((dish) => {
+          if (!action)
+            return (
+              <li key={dish} className={chip}>
+                {dish}
+              </li>
+            )
+          const added = action.added(dish)
+          return (
+            <li key={dish}>
               <button
                 type="button"
                 disabled={added || busy}
-                aria-label={added ? `${item} added` : action.name(item)}
-                onClick={() => action.run(item)}
-                className={cn(
-                  'flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-bold',
-                  added ? 'text-success' : 'border bg-card text-accent-text disabled:opacity-50',
-                )}
+                aria-label={added ? `${dish} added` : action.name(dish)}
+                onClick={() => action.run(dish)}
+                className={cn(chip, added ? 'border border-current' : 'disabled:opacity-60')}
               >
-                {added ? <Check className="size-3.5" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
-                {added ? 'Added' : action.label}
+                {dish}
+                {added ? (
+                  <Check className="size-4 shrink-0" aria-hidden />
+                ) : (
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                )}
               </button>
             </li>
           )
         })}
       </ul>
+    </Section>
+  )
+}
+
+/** The same shape as the loaded content, so nothing jumps. */
+function Loading() {
+  return (
+    <div className="flex flex-col gap-5" aria-busy aria-label="Loading suggestions">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="h-14 w-full rounded-lg" />
+        <Skeleton className="h-14 w-full rounded-lg" />
+        <Skeleton className="h-14 w-full rounded-lg" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-32" />
+        <div className="flex gap-2">
+          <Skeleton className="h-10 w-24 rounded-full" />
+          <Skeleton className="h-10 w-32 rounded-full" />
+          <Skeleton className="h-10 w-20 rounded-full" />
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-28" />
+        <Skeleton className="h-16 w-full rounded-lg" />
+      </div>
     </div>
   )
 }
@@ -142,17 +243,16 @@ export function SuggestionsBody({
   }
 
   return (
-    <div className="flex flex-col gap-3 text-sm" aria-live="polite">
+    <div className="flex flex-col gap-5 text-sm" aria-live="polite">
       {data ? (
         <>
-          <List
-            title="See"
+          <Places
             items={data.places}
+            near={stop.name}
             busy={mutation.isPending}
             action={
               canAdd
                 ? {
-                    label: 'Add to route',
                     name: (place) => `Add ${place} to route`,
                     added: (place) => isAddedAfter(stops, index, place),
                     run: addToRoute,
@@ -160,14 +260,12 @@ export function SuggestionsBody({
                 : undefined
             }
           />
-          <List
-            title="Eat"
+          <Food
             items={data.food}
             busy={mutation.isPending}
             action={
               canAdd
                 ? {
-                    label: 'Add to notes',
                     name: (dish) => `Add ${dish} to notes`,
                     added: (dish) => hasNoteLine(stop.notes, tryLine(dish)),
                     run: addToNotes,
@@ -176,29 +274,29 @@ export function SuggestionsBody({
             }
           />
           {data.travelTip && (
-            <div>
-              <p className="text-xs font-bold text-muted-foreground uppercase">Tip</p>
-              <p className="rounded-md bg-accent-soft p-2 text-accent-soft-fg">{data.travelTip}</p>
-            </div>
+            <Section Icon={Lightbulb} title="Travel tip">
+              <p className="rounded-r-lg border-l-4 border-accent bg-muted p-3 text-foreground">{data.travelTip}</p>
+            </Section>
           )}
-          <p className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-muted-foreground">
-            <span>AI suggestions — check before you go</span>
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <p className="flex items-center gap-1.5">
+              <Sparkles className="size-3.5 shrink-0" aria-hidden />
+              AI suggestions · check before you go
+            </p>
             <button
               type="button"
-              className="py-2 font-bold text-accent-text disabled:opacity-50"
+              aria-label="Refresh ideas"
+              title="Refresh ideas"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full border bg-card text-accent-text disabled:opacity-50"
               disabled={refresh.isPending}
               onClick={() => refresh.mutate()}
             >
-              {refresh.isPending ? 'Refreshing…' : 'Refresh ideas'}
+              <RotateCw className={cn('size-4', refresh.isPending && 'animate-spin')} aria-hidden />
             </button>
-          </p>
+          </div>
         </>
       ) : query.isFetching ? (
-        <div className="flex flex-col gap-2" aria-busy aria-label="Loading suggestions">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-1/2" />
-          <Skeleton className="h-4 w-2/3" />
-        </div>
+        <Loading />
       ) : (
         <p className="text-muted-foreground">
           Suggestions unavailable right now.{' '}

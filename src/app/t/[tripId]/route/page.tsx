@@ -162,7 +162,14 @@ export default function RoutePage() {
         <StopSheet tripId={tripId} draft={draft} onClose={() => setDraft(null)} onInserted={renormaliseIfTight} />
       )}
       {ideasStop && (
-        <BottomSheet open onClose={() => setIdeasFor(null)} title={`Ideas for ${ideasStop.name}`}>
+        <BottomSheet
+          open
+          onClose={() => setIdeasFor(null)}
+          title={`Ideas for ${ideasStop.name}`}
+          // the title stays put while the list scrolls; on desktop it is a centred dialog
+          className="overflow-hidden lg:max-w-[520px] lg:rounded-xl lg:data-[side=bottom]:top-1/2 lg:data-[side=bottom]:bottom-auto lg:data-[side=bottom]:max-h-[85dvh] lg:data-[side=bottom]:-translate-y-1/2 lg:data-[side=bottom]:border lg:data-[side=bottom]:data-ending-style:-translate-y-[45%] lg:data-[side=bottom]:data-starting-style:-translate-y-[45%]"
+          bodyClassName="min-h-0 overflow-y-auto overscroll-contain"
+        >
           <SuggestionsBody tripId={tripId} stop={ideasStop} />
         </BottomSheet>
       )}

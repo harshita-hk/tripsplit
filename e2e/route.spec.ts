@@ -73,7 +73,14 @@ test('a demo stop shows its saved ideas without asking the AI', async ({ page })
   await expect(sheet.getByText('Pushkar Lake and ghats')).toBeVisible()
   await expect(sheet.getByText('Brahma Temple')).toBeVisible()
   await expect(sheet.getByText('Malpua')).toBeVisible()
-  await expect(sheet.getByText('AI suggestions — check before you go')).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: 'Places to visit (5)' })).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: 'Local food (4)' })).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: 'Travel tip' })).toBeVisible()
+  await expect(sheet.getByRole('link', { name: 'Find Brahma Temple on Google Maps' })).toHaveAttribute(
+    'href',
+    /maps\/search\/\?api=1&query=Brahma%20Temple%2C%20Pushkar$/,
+  )
+  await expect(sheet.getByText('AI suggestions · check before you go')).toBeVisible()
   expect(asked).toBe(0)
 
   // refreshing asks again, and the answer is saved with the stop
