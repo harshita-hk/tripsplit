@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
 import { accentCta, card } from '@/components/shared/ui'
 import { InviteCard, shareInvite } from '@/components/trip/InviteCard'
+import { TripMenu } from '@/components/trip/TripMenu'
 import { useActivity, useExpenses, usePayments, useStops, useTrip } from '@/hooks/useTrip'
 import { netBalances } from '@/lib/money/balances'
 import { formatMoney } from '@/lib/money/format'
@@ -60,6 +61,7 @@ export default function TripHome() {
         >
           <Share2 />
         </Button>
+        <TripMenu tripId={tripId} />
         {!closed && (
           <Button
             className="hidden h-9 rounded-md bg-accent font-bold text-accent-foreground hover:bg-accent/85 lg:inline-flex"
