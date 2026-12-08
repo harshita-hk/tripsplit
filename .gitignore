@@ -52,3 +52,6 @@ next-env.d.ts
 /playwright-report/
 /.next-e2e/
 /e2e/.auth/
+
+# recorded demo video (large)
+/docs/demo/
