@@ -6,7 +6,7 @@
  *
  * Each run creates one demo trip (and one anonymous user) on the Supabase project the site uses.
  */
-import { chromium, type Page } from '@playwright/test'
+import { chromium } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
 
