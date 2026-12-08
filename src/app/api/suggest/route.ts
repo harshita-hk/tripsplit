@@ -1,7 +1,8 @@
 import { GoogleGenAI, Type } from '@google/genai'
 import { parseRequest, parseSuggestions, type SuggestRequest, type Suggestions } from '@/lib/suggest/suggestions'
 
-const MODEL = 'gemini-2.5-flash'
+// gemini-2.5-flash is closed to new API keys; GEMINI_MODEL overrides if Google renames again.
+const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite'
 const TIMEOUT_MS = 8000
 const PER_MINUTE = 20
 
