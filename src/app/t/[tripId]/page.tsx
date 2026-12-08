@@ -16,6 +16,7 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states
 import { accentCta, card } from '@/components/shared/ui'
 import { InviteCard, shareInvite } from '@/components/trip/InviteCard'
 import { TripMenu } from '@/components/trip/TripMenu'
+import { TripNameTrigger, TripSwitcher } from '@/components/trip/TripSwitcher'
 import { useActivity, useExpenses, usePayments, useStops, useTrip } from '@/hooks/useTrip'
 import { netBalances } from '@/lib/money/balances'
 import { formatMoney } from '@/lib/money/format'
@@ -49,7 +50,11 @@ export default function TripHome() {
   return (
     <>
       <PageHeader
-        title={trip.name}
+        title={
+          <TripSwitcher tripId={tripId} triggerClassName="max-w-full min-w-0 items-center text-left">
+            <TripNameTrigger name={trip.name} />
+          </TripSwitcher>
+        }
         subtitle={`${when} · ${active} traveller${active === 1 ? '' : 's'}${nextStop ? ` · next: ${nextStop.name}` : ''}`}
       >
         <Button

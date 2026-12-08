@@ -2,8 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChartPie, HandCoins, House, MapPinned, Receipt, Route, Users } from 'lucide-react'
+import { ChartPie, ChevronsUpDown, HandCoins, House, MapPinned, Receipt, Route, Users } from 'lucide-react'
 import { MemberAvatar } from '@/components/shared/MemberAvatar'
+import { TripSwitcher } from '@/components/trip/TripSwitcher'
 import type { TripMember } from '@/lib/data'
 import { cn } from '@/lib/utils'
 
@@ -71,15 +72,21 @@ export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: st
             {label}
           </Link>
         ))}
-        <div className="mt-auto flex items-center gap-3 rounded-lg bg-muted p-3">
+        <TripSwitcher
+          tripId={tripId}
+          sheet={false}
+          popoverSide="top"
+          triggerClassName="mt-auto w-full items-center gap-3 rounded-lg bg-muted p-3 text-left hover:bg-muted/70"
+        >
           <MemberAvatar name={me.name} color={me.color} />
-          <div className="min-w-0">
-            <p className="truncate font-bold">{me.name}</p>
-            <p className="truncate text-xs text-muted-foreground">
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-bold">{me.name}</span>
+            <span className="block truncate text-xs text-muted-foreground">
               {me.role === 'admin' ? 'Admin' : 'Member'} · {tripName}
-            </p>
-          </div>
-        </div>
+            </span>
+          </span>
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        </TripSwitcher>
       </aside>
     </>
   )

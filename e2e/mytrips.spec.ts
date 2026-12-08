@@ -53,3 +53,16 @@ test('a visitor with no session sees no trips list and is not signed in by the s
   expect(signups).toEqual([])
   await ctx.close()
 })
+
+test('at 375 px the trips list stays inside the page gutter', async ({ page }) => {
+  await openDemo(page)
+  await page.setViewportSize({ width: 375, height: 800 })
+  await page.goto('/')
+  const list = page.getByRole('region', { name: 'Your trips' })
+  await expect(list).toBeVisible()
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(0)
+  const card = await list.getByRole('link').first().boundingBox()
+  const form = await page.getByRole('heading', { name: 'Create a trip' }).locator('xpath=ancestor::form').boundingBox()
+  expect(card!.x + card!.width).toBeLessThanOrEqual(form!.x + form!.width + 0.5)
+})

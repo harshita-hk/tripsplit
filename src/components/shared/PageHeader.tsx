@@ -5,7 +5,7 @@ export function PageHeader({
   subtitle,
   children,
 }: {
-  title: string
+  title: React.ReactNode
   subtitle?: React.ReactNode
   children?: React.ReactNode
 }) {

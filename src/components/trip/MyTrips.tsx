@@ -12,18 +12,26 @@ import type { MyTripSummary } from '@/lib/data'
 import { formatMoney } from '@/lib/money/format'
 import { cn } from '@/lib/utils'
 
-export function BalanceLabel({ trip }: { trip: Pick<MyTripSummary, 'myBalanceMinor' | 'currency'> }) {
+export function BalanceLabel({
+  trip,
+  compact = false,
+}: {
+  trip: Pick<MyTripSummary, 'myBalanceMinor' | 'currency'>
+  compact?: boolean
+}) {
   const { myBalanceMinor: b, currency } = trip
-  if (b === 0) return <span className="text-sm font-bold text-muted-foreground">Settled</span>
+  if (b === 0) return <span className="text-sm font-bold whitespace-nowrap text-muted-foreground">Settled</span>
   const owed = b > 0
   return (
     <span
       className={cn(
-        'rounded-full px-2.5 py-1 text-sm font-bold whitespace-nowrap',
+        'inline-block max-w-full rounded-full px-2.5 py-1 text-sm font-bold',
         owed ? 'bg-success-soft text-success-fg' : 'bg-danger-soft text-danger',
       )}
     >
-      {owed ? `You’re owed ${formatMoney(b, currency)}` : `You owe ${formatMoney(-b, currency)}`}
+      {owed
+        ? `${compact ? 'Owed' : 'You’re owed'} ${formatMoney(b, currency)}`
+        : `${compact ? 'Owe' : 'You owe'} ${formatMoney(-b, currency)}`}
     </span>
   )
 }
@@ -33,7 +41,7 @@ export function TripRow({ trip, onNavigate }: { trip: MyTripSummary; onNavigate?
     <Link
       href={`/t/${trip.id}`}
       onClick={onNavigate}
-      className={cn(card, 'flex items-center gap-3 p-4 transition-colors hover:bg-muted')}
+      className={cn(card, 'flex w-full min-w-0 items-center gap-3 p-4 transition-colors hover:bg-muted')}
     >
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
@@ -76,13 +84,13 @@ export function MyTrips() {
   if (isError || !data || data.length === 0) return null
 
   return (
-    <section aria-labelledby="my-trips-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="my-trips-heading" className="flex min-w-0 flex-col gap-3">
       <h2 id="my-trips-heading" className="text-lg font-extrabold">
         Your trips
       </h2>
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid min-w-0 gap-3 lg:grid-cols-2">
         {data.map((trip) => (
-          <li key={trip.id}>
+          <li key={trip.id} className="min-w-0">
             <TripRow trip={trip} />
           </li>
         ))}

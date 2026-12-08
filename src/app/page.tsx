@@ -83,7 +83,7 @@ export default function Landing() {
       </div>
 
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-4xl leading-tight font-extrabold text-primary lg:text-5xl">
             Plan together.
             <br />
