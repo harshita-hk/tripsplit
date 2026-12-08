@@ -15,11 +15,10 @@ import type { SplitType, Trip, TripExpense, TripMember } from '@/lib/data'
 import { eligibleMembers } from '@/lib/money/eligibility'
 import { formatMoney } from '@/lib/money/format'
 import { equalSplit, validateExact } from '@/lib/money/split'
-import { CATEGORIES, type Category } from '@/lib/money/types'
-import { cn } from '@/lib/utils'
+import type { Category } from '@/lib/money/types'
 import { amountText, parseAmount } from './amount'
-import { ExactInput, Remaining } from './ExactSplitEditor'
-import { ParticipantPicker } from './ParticipantPicker'
+import { CategoryPicker } from './CategoryPicker'
+import { SplitSection } from './SplitSection'
 
 type Props = {
   trip: Trip
@@ -146,27 +145,7 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={CATEGORY_META[category].label} className={field} />
       </Field>
 
-      <div role="radiogroup" aria-label="Category" className="flex flex-wrap gap-2">
-        {CATEGORIES.map((c) => {
-          const { label, Icon } = CATEGORY_META[c]
-          return (
-            <button
-              key={c}
-              type="button"
-              role="radio"
-              aria-checked={category === c}
-              onClick={() => setCategory(c)}
-              className={cn(
-                'flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold',
-                category === c ? 'bg-primary text-primary-foreground' : 'bg-muted',
-              )}
-            >
-              <Icon className="size-4" />
-              {label}
-            </button>
-          )
-        })}
-      </div>
+      <CategoryPicker value={category} onChange={setCategory} />
 
       <div className="grid grid-cols-2 gap-3">
         <Field label={`Date · ${day ? dayLabel(day, trip.startDate) : ''}`}>
@@ -188,53 +167,22 @@ function ExpenseForm({ trip, members, me, expense, onClose }: Props) {
         Fixed / booked in advance
       </label>
 
-      <div role="tablist" aria-label="Split type" className="grid grid-cols-2 rounded-lg bg-muted p-1">
-        {(['equal', 'exact'] as const).map((type) => (
-          <button
-            key={type}
-            type="button"
-            role="tab"
-            aria-selected={splitType === type}
-            onClick={() => setSplitType(type)}
-            className={cn(
-              'h-10 rounded-md text-sm font-bold capitalize',
-              splitType === type ? 'bg-card shadow-sm' : 'text-muted-foreground',
-            )}
-          >
-            {type}
-          </button>
-        ))}
-      </div>
-
-      <div>
-        <p className="mb-2 font-extrabold">Split between</p>
-        <ParticipantPicker
-          members={members}
-          eligibleIds={eligibleIds}
-          selected={selected}
-          onToggle={toggle}
-          isAdmin={isAdmin}
-          day={day}
-          startDate={trip.startDate}
-          paidBy={paidBy}
-          renderValue={(m) =>
-            splitType === 'equal' ? (
-              <span className="font-bold">
-                {formatMoney(equalShares.find((s) => s.memberId === m.id)?.amount ?? 0, trip.currency)}
-              </span>
-            ) : (
-              <ExactInput
-                name={m.name}
-                value={exact[m.id] ?? ''}
-                onChange={(value) => setExact({ ...exact, [m.id]: value })}
-              />
-            )
-          }
-        />
-        {ids.length === 0 && <p className="mt-2 text-sm font-semibold text-danger">Pick at least one person.</p>}
-      </div>
-
-      {splitType === 'exact' && <Remaining diff={diff} currency={trip.currency} />}
+      <SplitSection
+        trip={trip}
+        members={members}
+        isAdmin={isAdmin}
+        day={day}
+        paidBy={paidBy}
+        splitType={splitType}
+        onSplitType={setSplitType}
+        eligibleIds={eligibleIds}
+        selected={selected}
+        onToggle={toggle}
+        equalShares={equalShares}
+        exact={exact}
+        onExact={setExact}
+        diff={diff}
+      />
 
       {closed ? (
         <p className="text-center text-sm text-muted-foreground">This trip is closed, so expenses are read only.</p>

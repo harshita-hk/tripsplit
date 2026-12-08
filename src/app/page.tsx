@@ -71,7 +71,7 @@ export default function Landing() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-6 lg:max-w-5xl lg:py-12">
+    <main id="main" tabIndex={-1} className="outline-none mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-6 lg:max-w-5xl lg:py-12">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="flex size-10 items-center justify-center rounded-md bg-accent text-accent-foreground">

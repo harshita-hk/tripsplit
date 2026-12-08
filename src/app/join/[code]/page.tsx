@@ -44,7 +44,7 @@ export default function JoinPage() {
   const day = trip ? dayNumber(today, trip.startDate) : 0
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-5 py-6">
+    <main id="main" tabIndex={-1} className="outline-none mx-auto flex min-h-dvh w-full max-w-md flex-col gap-5 px-5 py-6">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 rounded-full bg-muted px-3 py-1.5 text-sm font-semibold">
           <Link2 className="size-4" /> /join/{code}

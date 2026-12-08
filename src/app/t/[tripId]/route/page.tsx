@@ -20,7 +20,7 @@ import { ModePicker } from '@/components/route/ModePicker'
 import { RouteMapSection } from '@/components/route/RouteMapSection'
 import { StopCard } from '@/components/route/StopCard'
 import { StopSheet, type StopDraft } from '@/components/route/StopSheet'
-import { SuggestionsBody } from '@/components/route/StopSuggestions'
+import { IdeasSheet } from '@/components/route/IdeasSheet'
 import { BottomSheet } from '@/components/shared/BottomSheet'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
@@ -175,16 +175,7 @@ export default function RoutePage() {
         <StopSheet tripId={tripId} draft={draft} onClose={() => setDraft(null)} onInserted={renormaliseIfTight} />
       )}
       {ideasStop && (
-        <BottomSheet
-          open
-          onClose={() => setIdeasFor(null)}
-          title={`Ideas for ${ideasStop.name}`}
-          // the title stays put while the list scrolls; on desktop it is a centred dialog
-          className="overflow-hidden lg:max-w-[520px] lg:rounded-xl lg:data-[side=bottom]:top-1/2 lg:data-[side=bottom]:bottom-auto lg:data-[side=bottom]:max-h-[85dvh] lg:data-[side=bottom]:-translate-y-1/2 lg:data-[side=bottom]:border lg:data-[side=bottom]:data-ending-style:-translate-y-[45%] lg:data-[side=bottom]:data-starting-style:-translate-y-[45%]"
-          bodyClassName="min-h-0 overflow-y-auto overscroll-contain"
-        >
-          <SuggestionsBody tripId={tripId} stop={ideasStop} />
-        </BottomSheet>
+        <IdeasSheet tripId={tripId} stop={ideasStop} onClose={() => setIdeasFor(null)} />
       )}
       {modeFor && (
         <BottomSheet open onClose={() => setModeFor(null)} title={`Getting to ${modeFor.name}`}>

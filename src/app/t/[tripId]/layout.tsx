@@ -15,7 +15,7 @@ export default function TripLayout({ children }: { children: React.ReactNode }) 
 
   if (isLoading || error || !trip || !me) {
     return (
-      <main className="mx-auto w-full max-w-md px-5 py-8">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-md px-5 py-8">
         {isLoading ? (
           <ListSkeleton rows={5} />
         ) : error ? (
@@ -38,7 +38,7 @@ export default function TripLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="flex min-h-dvh">
       <TripNav tripId={tripId} tripName={trip.name} me={me} />
-      <main className="mx-auto flex w-full max-w-md min-w-0 flex-col gap-5 px-5 pt-6 pb-28 lg:max-w-5xl lg:px-8 lg:pb-10">
+      <main id="main" tabIndex={-1} className="outline-none mx-auto flex w-full max-w-md min-w-0 flex-col gap-5 px-5 pt-6 pb-28 lg:max-w-5xl lg:px-8 lg:pb-10">
         {children}
       </main>
     </div>
