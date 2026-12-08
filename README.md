@@ -16,6 +16,38 @@ Click **Try the demo trip** on the start page. You get your own private copy of 
 
 To see collaboration, open the invite link from the People tab in another browser or a private window.
 
+## Chosen vertical
+
+**Travel & group finance**: the TripSplit challenge from PromptWars × CodersOfIITP (GDG IIT Patna × Hack2Skill). The product is a collaborative trip planner plus a smart assistant for shared money: it plans multi-stop routes, tracks who spent what as the trip happens, and decides who should pay whom at the end.
+
+## Approach and logic
+
+1. **Correctness first for money.** All amounts are integer paise, never floats. Splitting, eligibility, balances and settlement live in one small, pure TypeScript library (`src/lib/money`) with unit tests, and the database repeats the split rule inside a transaction so the two always agree. An LLM never touches money.
+2. **Decisions based on each person's context.** Who is charged for an expense depends on the expense date and each member's join/leave dates (Asia/Kolkata days). The Settle up screen is personalised to the viewer ("You pay Aman ₹1,700", "Karan pays you ₹2,900"). Only admins can override eligibility or close the trip.
+3. **Fewest payments.** Net balances are settled greedily, largest creditor against largest debtor, so a group of n people needs at most n − 1 payments and circular debts cancel out.
+4. **Collaboration without data loss.** Every write goes through a Postgres function that checks membership, role and a version number, so two people editing at once get a "someone else changed this" message instead of silently overwriting each other. Supabase Realtime pushes changes to everyone.
+5. **AI as an assistant, never as the source of truth.** Gemini suggests places, local food and a tip for each stop. Answers are saved per stop, retried or switched to a backup model when Google is busy, and can be added to the route in one tap. If AI is unavailable, the rest of the app works unchanged.
+
+## How the solution works
+
+1. **Create or join.** Create a trip (name, origin, destination, dates, currency) or join with a link, QR code or 6-letter code. Sign-in is anonymous: type a name and you are in. The join time is recorded.
+2. **Plan the route.** Add, edit, drag to reorder or insert stops anywhere. Each leg between two stops has a travel mode (car/cab, bus, train, flight, bike, walking). Stops show on a map and open in Google Maps.
+3. **Track expenses.** Enter the amount, title, category, date, payer and who shares it (equal or exact split). People who were not on the trip that day are excluded by default; an admin can include them. Fixed costs booked in advance work the same way.
+4. **Watch balances live.** Home shows each person's running balance (paid minus share) as expenses are added by anyone.
+5. **Settle up.** The Settle up screen lists the minimum set of payments, yours first, with UPI pay links, confirm and undo, and a progress bar until everyone is square.
+6. **Close the trip.** The admin closes the trip to lock expenses; Summary shows total and per-person spend, category and day-wise charts, and paid vs consumed.
+
+## Assumptions
+
+- **One currency per trip** (default INR). There is no currency conversion.
+- **One payer per expense**, as the brief specifies. Two people paying one bill is entered as two expenses.
+- **A "day" is a calendar day in India time (Asia/Kolkata).** Someone who joins on Day 4 is charged from Day 4 expenses onward; someone who leaves on a day is not charged for expenses dated after it.
+- **Late joiners are excluded by default, not forbidden.** An admin may deliberately include them in an earlier expense (for example a shared booking).
+- **Rounding:** when an amount does not divide evenly, the leftover paise go one each to members in a fixed order, so shares always add up exactly and the result is reproducible.
+- **Payments are recorded, not moved.** "Mark paid" records that money changed hands outside the app (UPI links only open the payer's UPI app).
+- **Identity is per browser** (anonymous sign-in). To use a trip on another device, open its invite link there.
+- **AI suggestions may be imperfect** and are labelled "check before you go".
+
 ## Features
 
 ### Core
