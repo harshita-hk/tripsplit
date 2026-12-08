@@ -1,3 +1,5 @@
+import { searchPlaces } from './placeSearch'
+
 export type LatLng = { lat: number; lng: number }
 
 const ENDPOINT = 'https://nominatim.openstreetmap.org/search'
@@ -28,13 +30,26 @@ async function request(query: string): Promise<LatLng | null> {
   }
 }
 
-/** Look up a place name. Calls are queued; resolves to null on any failure. */
+/** Photon first (better ranking, no strict rate limit); `null` when it has nothing or is unreachable. */
+async function photon(query: string): Promise<LatLng | null> {
+  const [hit] = await searchPlaces(query)
+  return hit ? { lat: hit.lat, lng: hit.lng } : null
+}
+
+/** Look up a place name with Photon, then Nominatim. Calls are queued; resolves to null on any failure. */
 export function geocode(name: string): Promise<LatLng | null> {
   const query = name.trim()
   if (!query) return Promise.resolve(null)
   const result = queue.then(() => {
     const hit = cache.get(query.toLowerCase())
-    return hit !== undefined ? hit : request(query)
+    if (hit !== undefined) return hit
+    return photon(query).then((found) => {
+      if (found) {
+        cache.set(query.toLowerCase(), found)
+        return found
+      }
+      return request(query)
+    })
   })
   queue = result
   return result
