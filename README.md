@@ -191,6 +191,8 @@ You need Node.js 22.12 or newer and a Supabase project.
    | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | yes | Public anon key (protected by row-level security) |
    | `GEMINI_API_KEY` | optional | AI stop suggestions |
+   | `GEMINI_MODEL` | no | Model for suggestions (default `gemini-3.5-flash-lite`) |
+   | `GEMINI_FALLBACK_MODELS` | no | Comma-separated models to try when it is busy (default `gemini-3.5-flash`) |
    | `CRON_SECRET` | on Vercel | Protects the daily keep-alive route |
    | `SUPABASE_SERVICE_ROLE_KEY` | no | Not used by the running app; keep it server-side only if you set it |
 
