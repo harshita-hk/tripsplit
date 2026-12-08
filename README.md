@@ -12,6 +12,8 @@ Plan a multi-stop group trip together, split the costs fairly (even when people 
 
 **Live app: [tripsplit-nu-roan.vercel.app](https://tripsplit-nu-roan.vercel.app)** — click "Try the demo trip" for a pre-filled Rajasthan trip (your own private copy).
 
+**Demo video (about 2 min):** [watch on Google Drive](https://drive.google.com/file/d/1MTRJeTYmcA5lR1g0zna_rHcUocTDzyEp/view?usp=sharing). It shows the multi-stop route, AI ideas, place search, a late joiner, an expense with exact rounding, and the final settlement on the live site.
+
 Click **Try the demo trip** on the start page. You get your own private copy of the "Rajasthan Trip" (Delhi → Jaipur → Ajmer → Pushkar → Udaipur, with Neha joining on Day 4), and you are its admin. No sign-up is needed.
 
 To see collaboration, open the invite link from the People tab in another browser or a private window.
