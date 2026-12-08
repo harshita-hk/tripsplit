@@ -58,3 +58,30 @@ test('the route, each leg and each stop open in Google Maps', async ({ page }) =
     /maps\/search\/\?api=1&query=26\./,
   )
 })
+
+test('a demo stop shows its saved ideas without asking the AI', async ({ page }) => {
+  let asked = 0
+  await page.route('**/api/suggest', (route) => {
+    asked += 1
+    return route.fulfill({ json: { places: ['Fresh place'], food: ['Fresh food'], travelTip: 'Fresh tip.' } })
+  })
+  const base = await openDemo(page)
+  await page.goto(`${base}/route`)
+
+  await page.getByRole('button', { name: 'Ideas for Pushkar' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByText('Pushkar Lake and ghats')).toBeVisible()
+  await expect(sheet.getByText('Brahma Temple')).toBeVisible()
+  await expect(sheet.getByText('Malpua')).toBeVisible()
+  await expect(sheet.getByText('AI suggestions — check before you go')).toBeVisible()
+  expect(asked).toBe(0)
+
+  // refreshing asks again, and the answer is saved with the stop
+  await sheet.getByRole('button', { name: 'Refresh ideas' }).click()
+  await expect(sheet.getByText('Fresh place')).toBeVisible()
+  expect(asked).toBe(1)
+  await page.reload()
+  await page.getByRole('button', { name: 'Ideas for Pushkar' }).click()
+  await expect(page.getByRole('dialog').getByText('Fresh place')).toBeVisible()
+  expect(asked).toBe(1)
+})

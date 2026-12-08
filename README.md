@@ -52,7 +52,7 @@ To see collaboration, open the invite link from the People tab in another browse
 - **Open the whole route or any leg in Google Maps (no API key)**, and view any stop there.
 - **Mark a settlement as paid**, with a confirmation step. It updates balances and the remaining plan, and can be undone.
 - **UPI pay links** on INR trips, once the person being paid has saved their UPI ID.
-- **AI stop suggestions** (places, food, a travel tip) from Gemini. Optional: needs `GEMINI_API_KEY`. Without a key, or if the call fails, the card says suggestions are unavailable and everything else keeps working. No AI is involved in any money calculation.
+- **AI stop suggestions** (places to see, food to try, a travel tip) from Gemini: tap **✨ Ideas** on a stop. They are saved with the stop, so everyone sees them at once, and **Refresh ideas** asks again. The demo trip comes with them filled in. New ideas need `GEMINI_API_KEY`; if the model is busy the app retries and tries a fallback model, and otherwise says suggestions are unavailable while everything else keeps working. No AI is involved in any money calculation.
 - **Activity feed** of who changed what.
 - **CSV export** of all expenses with each person's share.
 - **Installable web app** (PWA). Browsers that support it offer **Install app** in the theme menu. Offline you get a "You're offline" page; trip data is never cached.
