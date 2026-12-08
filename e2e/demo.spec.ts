@@ -39,10 +39,15 @@ test('demo trip opens, shows the route and the Section 9 settlement', async ({ p
 
   await page.goto(`${base}/summary`)
   await expect(page.getByText('₹12,600').first()).toBeVisible()
-  await expect(page.getByRole('heading', { name: `Settle up · ${expected.length} payments` })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: /Settle up/ })).toContainText(
+    `${expected.length} payments left`,
+  )
+
+  // the demo visitor is Aman, so payments to Aman read "pays you"
+  await page.goto(`${base}/settle`)
   for (const t of expected) {
-    const row = page.getByText(`${t.from} pays ${t.to}`).locator('xpath=ancestor::li[1]')
-    await expect(row).toContainText(formatMoney(t.amount, 'INR'))
+    const text = `${t.from} pays ${t.to === 'Aman' ? 'you' : t.to} ${formatMoney(t.amount, 'INR')}`
+    await expect(page.getByText(text, { exact: true })).toBeVisible()
   }
   await expect(page.getByText(/ pays /)).toHaveCount(expected.length)
 })

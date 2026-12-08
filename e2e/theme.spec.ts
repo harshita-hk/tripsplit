@@ -20,7 +20,7 @@ test('dark mode toggles the html class and pages load without console errors', a
   await page.getByRole('menuitem', { name: 'Dark' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
 
-  for (const path of ['', '/route', '/expenses', '/people', '/summary']) {
+  for (const path of ['', '/route', '/expenses', '/people', '/summary', '/settle']) {
     await page.goto(`${base}${path}`)
     await page.waitForLoadState('networkidle')
     await expect(page.locator('main')).toBeVisible()
