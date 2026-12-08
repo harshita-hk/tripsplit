@@ -13,7 +13,7 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useQueryClient } from '@tanstack/react-query'
-import { MapPin, Plus } from 'lucide-react'
+import { ExternalLink, MapPin, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LegConnector } from '@/components/route/LegConnector'
 import { ModePicker } from '@/components/route/ModePicker'
@@ -26,6 +26,7 @@ import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states
 import { useStops, useTrip } from '@/hooks/useTrip'
 import { useTripMutation } from '@/hooks/useTripMutation'
 import type { Stop } from '@/lib/data'
+import { legUrl, routeUrl, waypointNote } from '@/lib/maps/googleMapsUrls'
 import { needsRenormalise, positionBetween } from '@/lib/route/position'
 
 export default function RoutePage() {
@@ -44,6 +45,7 @@ export default function RoutePage() {
 
   const stops = query.data ?? []
   const readOnly = trip.status === 'closed'
+  const note = waypointNote(stops.length)
 
   const insertAt = (index: number) => {
     const prev = stops[index - 1]
@@ -95,8 +97,19 @@ export default function RoutePage() {
       {/* phones: map above the timeline; desktop: timeline left, map sticky on the right */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
         {stops.length > 0 && (
-          <div className="w-full max-w-2xl lg:sticky lg:top-6 lg:order-2">
+          <div className="flex w-full max-w-2xl flex-col gap-2 lg:sticky lg:top-6 lg:order-2">
             <RouteMapSection stops={stops} />
+            {stops.length >= 2 && (
+              <a
+                href={routeUrl(stops)}
+                target="_blank"
+                rel="noopener"
+                className="flex h-10 items-center justify-center gap-2 rounded-lg border bg-card text-sm font-bold text-accent-text"
+              >
+                Open in Google Maps <ExternalLink className="size-4" aria-hidden />
+              </a>
+            )}
+            {note && <p className="text-center text-xs text-muted-foreground">{note}</p>}
           </div>
         )}
 
@@ -119,6 +132,7 @@ export default function RoutePage() {
                           mode={stop.modeFromPrev}
                           from={stops[i - 1].name}
                           to={stop.name}
+                          mapsUrl={legUrl(stops[i - 1], stop, stop.modeFromPrev)}
                           readOnly={readOnly}
                           onPickMode={() => setModeFor(stop)}
                           onInsert={() => insertAt(i)}

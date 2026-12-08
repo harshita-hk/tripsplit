@@ -2,9 +2,10 @@
 
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Flag, GripVertical, MapPin, Pencil } from 'lucide-react'
+import { ExternalLink, Flag, GripVertical, MapPin, Pencil } from 'lucide-react'
 import { stayText } from '@/components/shared/dates'
 import type { Stop } from '@/lib/data'
+import { searchUrl } from '@/lib/maps/googleMapsUrls'
 import { cn } from '@/lib/utils'
 
 export function StopCard({
@@ -52,6 +53,15 @@ export function StopCard({
           {stayText(stop.arriveAt, stop.departAt)}
         </p>
         {stop.notes && <p className="truncate text-xs">{stop.notes}</p>}
+        <a
+          href={searchUrl(stop)}
+          target="_blank"
+          rel="noopener"
+          aria-label={`View ${stop.name} on Google Maps`}
+          className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-xs font-bold text-accent-text"
+        >
+          View on Google Maps <ExternalLink className="size-3.5" aria-hidden />
+        </a>
       </div>
       {!readOnly && (
         <button

@@ -49,6 +49,7 @@ To see collaboration, open the invite link from the People tab in another browse
 
 ### Extras
 - **Route map** (Leaflet and OpenStreetMap, no API key).
+- **Open the whole route or any leg in Google Maps (no API key)**, and view any stop there.
 - **Mark a settlement as paid**, with a confirmation step. It updates balances and the remaining plan, and can be undone.
 - **UPI pay links** on INR trips, once the person being paid has saved their UPI ID.
 - **AI stop suggestions** (places, food, a travel tip) from Gemini. Optional: needs `GEMINI_API_KEY`. Without a key, or if the call fails, the card says suggestions are unavailable and everything else keeps working. No AI is involved in any money calculation.
