@@ -100,3 +100,23 @@ export type Activity = {
   payload: Record<string, unknown>
   at: string
 }
+
+/** One row of the "Your trips" list on the start page. */
+export type MyTripSummary = {
+  id: string
+  name: string
+  origin: string
+  destination: string
+  startDate: string
+  endDate: string
+  currency: string
+  status: Trip['status']
+  /** members who have not left */
+  memberCount: number
+  myMemberId: string
+  /** paid − consumed, after recorded payments; integer minor units. > 0 you are owed, < 0 you owe */
+  myBalanceMinor: number
+  /** latest activity (ISO); falls back to the trip start when there is none */
+  lastActivityAt: string
+  isDemo: boolean
+}

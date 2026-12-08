@@ -3,7 +3,8 @@ import { createBrowserClient } from '@/lib/supabase/client'
 import { rpc, toDbError } from '@/lib/db/rpc'
 import type { Category } from '@/lib/money/types'
 import { RepoError, type RepoErrorCode, type TripRepo } from './repo'
-import type { Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
+import { sortMyTrips, summariseTrip } from './myTrips'
+import type { MyTripSummary, Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
 
 // avatar palette index (1..4) <-> the colour stored in members.color
 const AVATARS = ['#6366F1', '#EC4899', '#14B8A6', '#F59E0B']
@@ -135,6 +136,43 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
       }
     },
 
+    async listMyTrips() {
+      // no anonymous sign-in just to list: without a session there are no trips
+      const { data: session } = await db().auth.getSession()
+      const userId = session.session?.user.id
+      if (!userId) return []
+      const client = db()
+      // RLS limits every select to trips the user is a member of
+      const [trips, members, expenses, payments, activity] = await Promise.all([
+        client.from('trips').select('*'),
+        client.from('members').select('*'),
+        client.from('expenses').select('*, expense_shares(member_id, amount_minor)').is('deleted_at', null),
+        client.from('settlements_paid').select('trip_id, from_member, to_member, amount_minor'),
+        client.from('activity').select('trip_id, at').order('at', { ascending: false }).limit(500),
+      ])
+      const rows = {
+        trips: must(trips) as any[],
+        members: must(members) as any[],
+        expenses: must(expenses) as any[],
+        payments: must(payments) as any[],
+        activity: must(activity) as any[],
+      }
+      const out: MyTripSummary[] = []
+      for (const t of rows.trips) {
+        const summary = summariseTrip({
+          trip: mapTrip(t),
+          members: rows.members.filter((m) => m.trip_id === t.id).map(mapMember),
+          expenses: rows.expenses.filter((e) => e.trip_id === t.id).map(mapExpense),
+          payments: rows.payments
+            .filter((p) => p.trip_id === t.id)
+            .map((p) => ({ from: p.from_member, to: p.to_member, amount: p.amount_minor })),
+          lastActivityAt: rows.activity.find((a) => a.trip_id === t.id)?.at ?? null,
+          userId,
+        })
+        if (summary) out.push(summary)
+      }
+      return sortMyTrips(out)
+    },
     async getTrip(tripId) {
       await ensureUser()
       const data = must(await db().from('trips').select('*').eq('id', tripId).maybeSingle())

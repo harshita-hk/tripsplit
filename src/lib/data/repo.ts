@@ -4,6 +4,7 @@ import type {
   CreateTripInput,
   ExpenseInput,
   JoinPreview,
+  MyTripSummary,
   Payment,
   Role,
   Stop,
@@ -53,6 +54,11 @@ export interface TripRepo {
   /** Calls `onChange` whenever data for the trip may have changed. Returns unsubscribe. */
   subscribe(tripId: string, onChange: () => void): () => void
 
+  /**
+   * Trips the current user belongs to, open first then by latest activity. Never starts a session:
+   * resolves to [] when nobody is signed in yet.
+   */
+  listMyTrips(): Promise<MyTripSummary[]>
   getTrip(tripId: string): Promise<Trip | null>
   listMembers(tripId: string): Promise<TripMember[]>
   listStops(tripId: string): Promise<Stop[]>

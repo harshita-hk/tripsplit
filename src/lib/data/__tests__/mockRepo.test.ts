@@ -109,4 +109,24 @@ describe('mockRepo', () => {
     const repo = createMockRepo(undefined)
     await expect(repo.setMemberRole('m-aman', 'member')).rejects.toMatchObject({ code: 'invalid' })
   })
+
+  it('lists my trips: the demo with its balance, then a new trip, open first', async () => {
+    const repo = createMockRepo(undefined)
+    const [demo] = await repo.listMyTrips()
+    expect(demo).toMatchObject({ id: 'demo', myBalanceMinor: 490000, memberCount: 4, isDemo: true, status: 'open' })
+    const id = await repo.createTrip({
+      name: 'Goa',
+      origin: 'Pune',
+      destination: 'Goa',
+      startDate: '2026-12-10',
+      endDate: '2026-12-12',
+      currency: 'INR',
+      displayName: 'Me',
+    })
+    const trips = await repo.listMyTrips()
+    expect(trips.map((t) => t.id).sort()).toEqual(['demo', id].sort())
+    expect(trips.find((t) => t.id === id)).toMatchObject({ myBalanceMinor: 0, memberCount: 1, isDemo: false })
+    await repo.closeTrip(id)
+    expect((await repo.listMyTrips()).at(-1)!.id).toBe(id) // closed trips sort last
+  })
 })

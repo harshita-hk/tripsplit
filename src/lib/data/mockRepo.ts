@@ -1,6 +1,7 @@
 import { eligibleMembers, toLocalDay } from '@/lib/money/eligibility'
 import { equalSplit, validateExact } from '@/lib/money/split'
 import { isValidVpa } from '@/lib/upi'
+import { sortMyTrips, summariseTrip } from './myTrips'
 import { RepoError, type TripRepo } from './repo'
 import { DEMO_TRIP_ID, demoTrip, type TripRecord } from './seed'
 import type { Stop, TripMember } from './types'
@@ -122,6 +123,21 @@ export function createMockRepo(
       }
     },
 
+    async listMyTrips() {
+      const uid = userId()
+      const out = Object.values(load()).flatMap((r) => {
+        const summary = summariseTrip({
+          trip: r.trip,
+          members: r.members,
+          expenses: r.expenses,
+          payments: r.payments ?? [],
+          lastActivityAt: r.activity?.[0]?.at ?? null,
+          userId: uid,
+        })
+        return summary ? [summary] : []
+      })
+      return sortMyTrips(out)
+    },
     async getTrip(tripId) {
       return load()[tripId]?.trip ?? null
     },

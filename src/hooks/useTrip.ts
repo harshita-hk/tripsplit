@@ -39,3 +39,8 @@ export function useActivity(tripId: string) {
 export function useJoinPreview(code: string) {
   return useQuery({ queryKey: ['join', code], queryFn: () => repo.previewJoin(code) })
 }
+
+/** The signed-in user's trips. Lists nothing (and signs nobody in) when there is no session yet. */
+export function useMyTrips() {
+  return useQuery({ queryKey: ['my-trips'], queryFn: () => repo.listMyTrips() })
+}
