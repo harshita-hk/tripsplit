@@ -34,7 +34,9 @@ export async function POST(request: Request) {
       modelList(process.env),
       AbortSignal.timeout(TIMEOUT_MS),
     )
-    console.log(`suggest answered by ${model}${result ? '' : ' (nothing usable)'}`)
+    if (process.env.NODE_ENV !== 'production') {
+      console.info(`suggest answered by ${model}${result ? '' : ' (nothing usable)'}`)
+    }
     if (!result) return unavailable()
     if (cache.size >= 200) cache.clear()
     cache.set(key, result)

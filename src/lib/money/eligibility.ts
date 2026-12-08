@@ -16,11 +16,9 @@ export function isActiveOn(m: Member, day: string): boolean {
 }
 
 /**
- * Members eligible for an expense dated `day`. `isFixed` is only a label (booked in
- * advance) and does not change eligibility: a Day 1 hotel entered after a Day 4 joiner
- * arrives must not default-include them. The parameter is kept for API stability.
+ * Members eligible for an expense dated `day`. `isFixed` (booked in advance) is only a label and
+ * never changes eligibility: a Day 1 hotel entered after a Day 4 joiner arrives must not
+ * default-include them. Callers may still pass it; it is accepted and ignored.
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function eligibleMembers(members: Member[], day: string, _isFixed: boolean): Member[] {
-  return members.filter((m) => isActiveOn(m, day))
-}
+export const eligibleMembers: (members: Member[], day: string, isFixed?: boolean) => Member[] = (members, day) =>
+  members.filter((m) => isActiveOn(m, day))

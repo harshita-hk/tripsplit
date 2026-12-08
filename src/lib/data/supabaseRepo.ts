@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { rpc, toDbError } from '@/lib/db/rpc'
+import type { Tables } from '@/lib/db/types'
 import type { Category } from '@/lib/money/types'
 import { parseSuggestions } from '@/lib/suggest/suggestions'
 import { RepoError, type RepoErrorCode, type TripRepo } from './repo'
 import { sortMyTrips, summariseTrip } from './myTrips'
-import type { MyTripSummary, Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
+import type { MyTripSummary, Role, SplitType, Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
 
 // avatar palette index (1..4) <-> the colour stored in members.color
 const AVATARS = ['#6366F1', '#EC4899', '#14B8A6', '#F59E0B']
@@ -18,8 +19,6 @@ const toLocalInput = (iso: string | null) =>
 const fromLocalInput = (local: string | null) =>
   local ? (local.length === 16 ? `${local}:00+05:30` : local) : null
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 async function run<T>(fn: () => Promise<T>): Promise<T> {
   try {
     return await fn()
@@ -31,6 +30,22 @@ async function run<T>(fn: () => Promise<T>): Promise<T> {
     }
     throw e
   }
+}
+
+type ExpenseRow = Tables<'expenses'> & {
+  expense_shares: Pick<Tables<'expense_shares'>, 'member_id' | 'amount_minor'>[] | null
+}
+
+/** What the `preview_join` function returns. */
+type JoinPreviewRow = {
+  trip_id: string
+  name: string
+  inviter: string
+  route: string[]
+  member_names: string[]
+  start_date: string
+  end_date: string
+  already_member: boolean
 }
 
 function must<T>(res: { data: T | null; error: { message?: string } | null }): T {
@@ -56,7 +71,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     return signingIn
   }
 
-  const mapTrip = (r: any): Trip => ({
+  const mapTrip = (r: Tables<'trips'>): Trip => ({
     id: r.id,
     name: r.name,
     origin: r.origin,
@@ -65,20 +80,20 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     endDate: r.end_date,
     currency: r.currency,
     joinCode: r.join_code,
-    status: r.status,
+    status: r.status as Trip['status'],
     closedAt: r.closed_at,
   })
-  const mapMember = (r: any): TripMember => ({
+  const mapMember = (r: Tables<'members'>): TripMember => ({
     id: r.id,
     name: r.display_name,
-    role: r.role,
+    role: r.role as Role,
     userId: r.user_id,
     color: Math.max(1, AVATARS.indexOf(String(r.color).toUpperCase()) + 1),
     joinedAt: r.joined_at,
     leftAt: r.left_at,
     upiVpa: r.upi_vpa ?? null,
   })
-  const mapStop = (r: any): Stop => ({
+  const mapStop = (r: Tables<'stops'>): Stop => ({
     id: r.id,
     position: r.position,
     name: r.name,
@@ -91,7 +106,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     suggestions: r.suggestions ? parseSuggestions(JSON.stringify(r.suggestions)) : null,
     version: r.version,
   })
-  const mapExpense = (r: any): TripExpense => ({
+  const mapExpense = (r: ExpenseRow): TripExpense => ({
     id: r.id,
     title: r.title,
     amount: r.amount_minor,
@@ -99,9 +114,9 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     spentOn: r.spent_on,
     category: r.category as Category,
     isFixed: r.is_fixed,
-    splitType: r.split_type,
+    splitType: r.split_type as SplitType,
     version: r.version,
-    shares: (r.expense_shares ?? []).map((s: any) => ({ memberId: s.member_id, amount: s.amount_minor })),
+    shares: (r.expense_shares ?? []).map((s) => ({ memberId: s.member_id, amount: s.amount_minor })),
   })
 
   return {
@@ -122,10 +137,10 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
           const filtered = { event: '*', schema: 'public', filter: `trip_id=eq.${tripId}` } as const
           for (const table of ['trips', 'members', 'stops', 'expenses', 'settlements_paid', 'activity']) {
             const f = table === 'trips' ? { ...filtered, filter: `id=eq.${tripId}` } : filtered
-            channel.on('postgres_changes', { ...f, table } as any, () => onChange())
+            channel.on('postgres_changes', { ...f, table }, () => onChange())
           }
           // expense_shares has no trip_id column: unfiltered, but RLS only delivers member-visible rows
-          channel.on('postgres_changes', { event: '*', schema: 'public', table: 'expense_shares' } as any, () => onChange())
+          channel.on('postgres_changes', { event: '*', schema: 'public', table: 'expense_shares' }, () => onChange())
           channel.subscribe()
           teardown = () => void client.removeChannel(channel)
         })
@@ -153,11 +168,11 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
         client.from('activity').select('trip_id, at').order('at', { ascending: false }).limit(500),
       ])
       const rows = {
-        trips: must(trips) as any[],
-        members: must(members) as any[],
-        expenses: must(expenses) as any[],
-        payments: must(payments) as any[],
-        activity: must(activity) as any[],
+        trips: must<Tables<'trips'>[]>(trips),
+        members: must<Tables<'members'>[]>(members),
+        expenses: must<ExpenseRow[]>(expenses),
+        payments: must<Pick<Tables<'settlements_paid'>, 'trip_id' | 'from_member' | 'to_member' | 'amount_minor'>[]>(payments),
+        activity: must<Pick<Tables<'activity'>, 'trip_id' | 'at'>[]>(activity),
       }
       const out: MyTripSummary[] = []
       for (const t of rows.trips) {
@@ -206,7 +221,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     async listPayments(tripId) {
       await ensureUser()
       const data = must(await db().from('settlements_paid').select('*').eq('trip_id', tripId).order('paid_at'))
-      return (data ?? []).map((r: any) => ({
+      return (data ?? []).map((r: Tables<'settlements_paid'>) => ({
         id: r.id,
         from: r.from_member,
         to: r.to_member,
@@ -229,7 +244,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     },
     async previewJoin(code) {
       await ensureUser()
-      const data = must(await db().rpc('preview_join', { p_code: code })) as any
+      const data = must<JoinPreviewRow | null>(await db().rpc('preview_join', { p_code: code }))
       if (!data) return null
       return {
         tripId: data.trip_id,

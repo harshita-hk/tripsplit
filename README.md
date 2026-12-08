@@ -1,5 +1,7 @@
 # TripSplit
 
+[![CI](https://github.com/harshita-hk/tripsplit/actions/workflows/ci.yml/badge.svg)](https://github.com/harshita-hk/tripsplit/actions/workflows/ci.yml)
+
 Plan a multi-stop group trip together, split the costs fairly (even when people join late or leave early), and settle up in as few payments as possible.
 
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?logo=nextdotjs)

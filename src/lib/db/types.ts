@@ -71,6 +71,7 @@ export type Database = {
           left_at: string | null
           role: string
           trip_id: string
+          upi_vpa: string | null
           user_id: string | null
         }
         Insert: {
@@ -81,6 +82,7 @@ export type Database = {
           left_at?: string | null
           role?: string
           trip_id: string
+          upi_vpa?: string | null
           user_id?: string | null
         }
         Update: Partial<Database["public"]["Tables"]["members"]["Insert"]>
