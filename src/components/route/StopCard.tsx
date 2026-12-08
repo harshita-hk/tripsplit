@@ -54,7 +54,7 @@ export function StopCard({
           {end === 'start' ? 'Start · ' : end === 'finish' ? 'End · ' : ''}
           {stayText(stop.arriveAt, stop.departAt)}
         </p>
-        {stop.notes && <p className="truncate text-xs">{stop.notes}</p>}
+        {stop.notes && <p className="text-xs break-words whitespace-pre-line">{stop.notes}</p>}
         <div className="-mb-1.5 flex flex-wrap items-center gap-x-3">
           <a
             href={searchUrl(stop)}

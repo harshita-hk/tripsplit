@@ -9,6 +9,7 @@ import { accentCta, field } from '@/components/shared/ui'
 import { useTripMutation } from '@/hooks/useTripMutation'
 import type { Stop, TravelMode } from '@/lib/data'
 import { geocode } from '@/lib/geo/geocode'
+import { appendNote } from '@/lib/route/ideas'
 import { ModePicker } from './ModePicker'
 import { StopSuggestions } from './StopSuggestions'
 
@@ -29,7 +30,8 @@ export function StopSheet({
   onInserted: (position: number) => void
 }) {
   const mutation = useTripMutation(tripId)
-  const stop = draft.kind === 'edit' ? draft.stop : null
+  // moves on when an idea is added to the notes, so saving the form afterwards is not a conflict
+  const [stop, setStop] = useState(draft.kind === 'edit' ? draft.stop : null)
   const [name, setName] = useState(stop?.name ?? '')
   const [arriveAt, setArriveAt] = useState(stop?.arriveAt ?? '')
   const [departAt, setDepartAt] = useState(stop?.departAt ?? '')
@@ -39,7 +41,7 @@ export function StopSheet({
 
   function save(event: React.FormEvent) {
     event.preventDefault()
-    const position = draft.kind === 'edit' ? draft.stop.position : draft.position
+    const position = draft.kind === 'edit' ? (stop ?? draft.stop).position : draft.position
     mutation.mutate(
       async (r) => {
         // look the place up for the map; a failed lookup saves the stop without a position
@@ -97,7 +99,13 @@ export function StopSheet({
           </Field>
         </div>
         <Field label="Notes">
-          <Input value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
+          {/* several lines: each dish added from Ideas gets its own */}
+          <textarea
+            rows={Math.min(Math.max(notes.split('\n').length, 1), 6)}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className={`${field} h-auto min-h-12 resize-y py-3`}
+          />
         </Field>
         {hasLeg && (
           <div className="flex flex-col gap-1.5">
@@ -124,7 +132,15 @@ export function StopSheet({
         )}
       </form>
       {draft.kind === 'edit' && (
-        <StopSuggestions tripId={tripId} stop={draft.stop} />
+        <StopSuggestions
+          tripId={tripId}
+          stop={stop ?? draft.stop}
+          onNoteAdded={(saved, line) => {
+            setStop(saved)
+            // keeps whatever else is being typed in the form
+            setNotes((current) => appendNote(current, line))
+          }}
+        />
       )}
     </BottomSheet>
   )
