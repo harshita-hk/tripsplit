@@ -23,6 +23,7 @@ To see collaboration, open the invite link from the People tab in another browse
 **Trip and group management**
 - Create a trip with name, origin, destination, dates and base currency.
 - Invite by link, join code or QR code. The join time is recorded, and the join page warns someone arriving mid-trip.
+- **Your trips**: the start page lists every trip you belong to (dates, travellers, what you owe or are owed, open or closed) so you can jump between trips or start a new one. Trips are tied to this browser's anonymous identity, so to see one on another device, open its invite link there and join.
 - Mark a member as left from a chosen date, and bring them back.
 - Admin and Member roles. Only admins manage members and close or reopen the trip.
 - Admins can add people who have no phone as guests.
@@ -42,12 +43,13 @@ To see collaboration, open the invite link from the People tab in another browse
 
 **Balances and settlement**
 - Running net balance for every person.
-- Summary with total and per-person spend, category chart, day-by-day chart, paid vs consumed, and a minimised "who pays whom" plan.
-- Closing a trip makes its route and expenses read-only.
+- Summary with total and per-person spend, category chart, day-by-day chart and paid vs consumed.
+- A **Settle up** screen with the "who pays whom" plan: your own payments first, progress ("1 of 3 settled"), and an all-square message with the total spend when everything is paid.
+- An admin closes or reopens the trip from the ⋯ menu on Home or Summary. Closing makes the route and expenses read-only.
 
 ### Extras
 - **Route map** (Leaflet and OpenStreetMap, no API key).
-- **Mark a settlement as paid**, which updates balances and the remaining plan.
+- **Mark a settlement as paid**, with a confirmation step. It updates balances and the remaining plan, and can be undone.
 - **UPI pay links** on INR trips, once the person being paid has saved their UPI ID.
 - **AI stop suggestions** (places, food, a travel tip) from Gemini. Optional: needs `GEMINI_API_KEY`. Without a key, or if the call fails, the card says suggestions are unavailable and everything else keeps working. No AI is involved in any money calculation.
 - **Activity feed** of who changed what.
@@ -62,13 +64,13 @@ To see collaboration, open the invite link from the People tab in another browse
 |---|---|---|
 | <img src="docs/screenshots/landing-light.png" width="260" alt="Start page with the demo trip button"> | <img src="docs/screenshots/home-light.png" width="260" alt="Trip home with balances and Add expense"> | <img src="docs/screenshots/route-light.png" width="260" alt="Route with map and travel modes"> |
 
-| Add expense (late joiner greyed out) | Summary: Stay, Food and Transport, then settlement | Home, dark |
+| Add expense (late joiner greyed out) | Summary: Stay, Food and Transport | Home, dark |
 |---|---|---|
-| <img src="docs/screenshots/add-expense-light.png" width="260" alt="Add expense sheet with Neha not selected"> | <img src="docs/screenshots/summary-light.png" width="260" alt="Charts by category and day, and the settlement plan"> | <img src="docs/screenshots/home-dark.png" width="260" alt="Trip home in dark mode"> |
+| <img src="docs/screenshots/add-expense-light.png" width="260" alt="Add expense sheet with Neha not selected"> | <img src="docs/screenshots/summary-light.png" width="260" alt="Settle up card and charts by category and day"> | <img src="docs/screenshots/home-dark.png" width="260" alt="Trip home in dark mode"> |
 
-| Summary, dark |
-|---|
-| <img src="docs/screenshots/summary-dark.png" width="260" alt="Summary in dark mode"> |
+| Settle up | Summary, dark |
+|---|---|
+| <img src="docs/screenshots/settle-light.png" width="260" alt="Settle up screen with three payments to receive"> | <img src="docs/screenshots/summary-dark.png" width="260" alt="Summary in dark mode"> |
 
 Desktop home:
 
@@ -149,6 +151,13 @@ This greedy method is deterministic and keeps the list short. It does not search
 
 Settlement: Karan pays Aman ₹2,900, Riya pays Aman ₹1,700, Neha pays Aman ₹300.
 
+**On the Settle up screen** (Home → *Settle up*, or the card at the top of Summary):
+
+- Payments you send or receive come first, in your own words ("Karan pays you ₹2,900", "You pay Aman ₹1,700"). Other people's payments are listed underneath.
+- You mark your own payments with *Mark received* or *I've paid*; an admin can mark anyone's. Each asks for confirmation. On INR trips, *Pay via UPI* appears if the payee saved a UPI ID.
+- A paid row shows when it was marked, with *Undo* for the person who marked it or an admin.
+- *How we worked this out* shows what each person paid against their share.
+
 ## When two people edit at once
 
 - Expenses and stops carry a **version number**. Saving an out-of-date copy is rejected, the user is told someone else changed it, and the latest data is shown. Nothing is silently overwritten.
@@ -217,7 +226,7 @@ More detail is in [docs/deploy.md](docs/deploy.md).
 ## Known limits
 
 - Your identity is tied to your browser. Clearing site data loses access to your trips.
-- Any trip member can mark a settlement as paid, and a recorded payment cannot be undone in the app.
+- The app trusts people about payments: no money moves through it. The database lets any trip member record a payment, and the recorder, payer, payee or an admin undo it.
 - Trip details (name, dates, currency) cannot be edited after creation.
 - No currency conversion; each trip has one currency.
 
