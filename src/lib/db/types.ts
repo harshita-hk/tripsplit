@@ -104,6 +104,7 @@ export type Database = {
           notes: string | null
           position: number
           suggestions: Json | null
+          suggestions_at: string | null
           trip_id: string
           updated_at: string
           version: number
@@ -119,6 +120,7 @@ export type Database = {
           notes?: string | null
           position: number
           suggestions?: Json | null
+          suggestions_at?: string | null
           trip_id: string
           updated_at?: string
           version?: number
@@ -181,6 +183,7 @@ export type Database = {
       record_payment: { Args: { p_amount: number; p_from: string; p_to: string; p_trip: string }; Returns: string }
       renormalise_stops: { Args: { p_trip: string }; Returns: undefined }
       reopen_trip: { Args: { p_trip: string }; Returns: undefined }
+      save_stop_suggestions: { Args: { p_data: Json; p_stop: string }; Returns: undefined }
       undo_payment: { Args: { p_payment: string }; Returns: undefined }
       save_expense: {
         Args: {

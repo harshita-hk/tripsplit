@@ -124,7 +124,7 @@ export function StopSheet({
         )}
       </form>
       {draft.kind === 'edit' && (
-        <StopSuggestions stopName={draft.stop.name} arriveAt={draft.stop.arriveAt ?? undefined} />
+        <StopSuggestions tripId={tripId} stop={draft.stop} />
       )}
     </BottomSheet>
   )

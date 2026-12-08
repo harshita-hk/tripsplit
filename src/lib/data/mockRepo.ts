@@ -1,5 +1,6 @@
 import { eligibleMembers, toLocalDay } from '@/lib/money/eligibility'
 import { equalSplit, validateExact } from '@/lib/money/split'
+import { parseSuggestions } from '@/lib/suggest/suggestions'
 import { isValidVpa } from '@/lib/upi'
 import { sortMyTrips, summariseTrip } from './myTrips'
 import { RepoError, type TripRepo } from './repo'
@@ -275,9 +276,19 @@ export function createMockRepo(
         const renamed = name !== stop.name
         const lat = fields.lat ?? (renamed ? null : stop.lat)
         const lng = fields.lng ?? (renamed ? null : stop.lng)
-        Object.assign(stop, fields, { name, lat, lng, version: stop.version + 1 })
+        const suggestions = renamed ? null : stop.suggestions
+        Object.assign(stop, fields, { name, lat, lng, suggestions, version: stop.version + 1 })
         log(r, 'stop_updated', { name })
         return stop
+      })
+    },
+    async saveStopSuggestions(stopId, suggestions) {
+      write((db) => {
+        const r = findBy(db, (x) => x.stops.some((s) => s.id === stopId))
+        me(r)
+        const valid = parseSuggestions(JSON.stringify(suggestions))
+        if (!valid) throw new RepoError('invalid')
+        r.stops.find((s) => s.id === stopId)!.suggestions = valid
       })
     },
     async deleteStop(stopId) {

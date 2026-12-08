@@ -1,4 +1,5 @@
 import type { Transfer } from '@/lib/money/types'
+import type { Suggestions } from '@/lib/suggest/suggestions'
 import type {
   Activity,
   CreateTripInput,
@@ -73,6 +74,8 @@ export interface TripRepo {
 
   upsertStop(tripId: string, input: StopInput): Promise<Stop>
   deleteStop(stopId: string): Promise<void>
+  /** any member, also on closed trips; does not count as a route edit */
+  saveStopSuggestions(stopId: string, suggestions: Suggestions): Promise<void>
   renormaliseStops(tripId: string): Promise<void>
 
   saveExpense(tripId: string, input: ExpenseInput): Promise<string>

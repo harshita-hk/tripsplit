@@ -1,4 +1,5 @@
 import type { Category, Expense, Member, Transfer } from '@/lib/money/types'
+import type { Suggestions } from '@/lib/suggest/suggestions'
 
 export type TravelMode = 'car' | 'bus' | 'train' | 'flight' | 'bike' | 'walk'
 export const TRAVEL_MODES: readonly TravelMode[] = ['car', 'bus', 'train', 'flight', 'bike', 'walk']
@@ -36,6 +37,8 @@ export type Stop = {
   /** map position; left out or null until the name has been looked up */
   lat?: number | null
   lng?: number | null
+  /** saved ideas for the place; written only through saveStopSuggestions */
+  suggestions?: Suggestions | null
   version: number
 }
 
@@ -57,7 +60,7 @@ export type CreateTripInput = {
   displayName: string
 }
 
-export type StopInput = Omit<Stop, 'id' | 'version'> & { id: string | null; version: number | null }
+export type StopInput = Omit<Stop, 'id' | 'version' | 'suggestions'> & { id: string | null; version: number | null }
 
 export type ExpenseInput = {
   id: string | null

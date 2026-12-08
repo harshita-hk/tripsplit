@@ -2,7 +2,7 @@
 
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ExternalLink, Flag, GripVertical, MapPin, Pencil } from 'lucide-react'
+import { ExternalLink, Flag, GripVertical, MapPin, Pencil, Sparkles } from 'lucide-react'
 import { stayText } from '@/components/shared/dates'
 import type { Stop } from '@/lib/data'
 import { searchUrl } from '@/lib/maps/googleMapsUrls'
@@ -13,11 +13,13 @@ export function StopCard({
   end,
   readOnly,
   onEdit,
+  onIdeas,
 }: {
   stop: Stop
   end: 'start' | 'finish' | null
   readOnly: boolean
   onEdit: () => void
+  onIdeas: () => void
 }) {
   const fixed = end !== null || readOnly
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
@@ -53,15 +55,25 @@ export function StopCard({
           {stayText(stop.arriveAt, stop.departAt)}
         </p>
         {stop.notes && <p className="truncate text-xs">{stop.notes}</p>}
-        <a
-          href={searchUrl(stop)}
-          target="_blank"
-          rel="noopener"
-          aria-label={`View ${stop.name} on Google Maps`}
-          className="-mb-1.5 inline-flex items-center gap-1 py-1.5 text-xs font-bold text-accent-text"
-        >
-          View on Google Maps <ExternalLink className="size-3.5" aria-hidden />
-        </a>
+        <div className="-mb-1.5 flex flex-wrap items-center gap-x-3">
+          <a
+            href={searchUrl(stop)}
+            target="_blank"
+            rel="noopener"
+            aria-label={`View ${stop.name} on Google Maps`}
+            className="inline-flex items-center gap-1 py-1.5 text-xs font-bold text-accent-text"
+          >
+            View on Google Maps <ExternalLink className="size-3.5" aria-hidden />
+          </a>
+          <button
+            type="button"
+            onClick={onIdeas}
+            aria-label={`Ideas for ${stop.name}`}
+            className="inline-flex items-center gap-1 py-1.5 text-xs font-bold text-accent-text"
+          >
+            <Sparkles className="size-3.5" aria-hidden /> Ideas
+          </button>
+        </div>
       </div>
       {!readOnly && (
         <button

@@ -20,6 +20,7 @@ import { ModePicker } from '@/components/route/ModePicker'
 import { RouteMapSection } from '@/components/route/RouteMapSection'
 import { StopCard } from '@/components/route/StopCard'
 import { StopSheet, type StopDraft } from '@/components/route/StopSheet'
+import { SuggestionsBody } from '@/components/route/StopSuggestions'
 import { BottomSheet } from '@/components/shared/BottomSheet'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { EmptyState, ErrorState, ListSkeleton } from '@/components/shared/states'
@@ -37,6 +38,7 @@ export default function RoutePage() {
   const client = useQueryClient()
   const [draft, setDraft] = useState<StopDraft | null>(null)
   const [modeFor, setModeFor] = useState<Stop | null>(null)
+  const [ideasFor, setIdeasFor] = useState<string | null>(null)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -46,6 +48,8 @@ export default function RoutePage() {
   const stops = query.data ?? []
   const readOnly = trip.status === 'closed'
   const note = waypointNote(stops.length)
+  // looked up by id so the sheet shows what was just saved
+  const ideasStop = stops.find((s) => s.id === ideasFor)
 
   const insertAt = (index: number) => {
     const prev = stops[index - 1]
@@ -143,6 +147,7 @@ export default function RoutePage() {
                         end={end}
                         readOnly={readOnly}
                         onEdit={() => setDraft({ kind: 'edit', stop, removable: end === null, hasLeg: i > 0 })}
+                        onIdeas={() => setIdeasFor(stop.id)}
                       />
                     </Fragment>
                   )
@@ -155,6 +160,11 @@ export default function RoutePage() {
 
       {draft && (
         <StopSheet tripId={tripId} draft={draft} onClose={() => setDraft(null)} onInserted={renormaliseIfTight} />
+      )}
+      {ideasStop && (
+        <BottomSheet open onClose={() => setIdeasFor(null)} title={`Ideas for ${ideasStop.name}`}>
+          <SuggestionsBody tripId={tripId} stop={ideasStop} />
+        </BottomSheet>
       )}
       {modeFor && (
         <BottomSheet open onClose={() => setModeFor(null)} title={`Getting to ${modeFor.name}`}>

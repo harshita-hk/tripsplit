@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { rpc, toDbError } from '@/lib/db/rpc'
 import type { Category } from '@/lib/money/types'
+import { parseSuggestions } from '@/lib/suggest/suggestions'
 import { RepoError, type RepoErrorCode, type TripRepo } from './repo'
 import { sortMyTrips, summariseTrip } from './myTrips'
 import type { MyTripSummary, Stop, TravelMode, Trip, TripExpense, TripMember } from './types'
@@ -87,6 +88,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
     modeFromPrev: (r.mode_from_prev as TravelMode | null) ?? null,
     lat: r.lat ?? null,
     lng: r.lng ?? null,
+    suggestions: r.suggestions ? parseSuggestions(JSON.stringify(r.suggestions)) : null,
     version: r.version,
   })
   const mapExpense = (r: any): TripExpense => ({
@@ -311,6 +313,10 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
         return must(await db().rpc('clone_demo_trip', { p_display_name: displayName })) as string
       }),
 
+    saveStopSuggestions: (stopId, suggestions) =>
+      run(async () => {
+        must(await db().rpc('save_stop_suggestions', { p_stop: stopId, p_data: suggestions }))
+      }),
     recordPayment: (tripId, t) =>
       run(async () => {
         await rpc.recordPayment(db(), tripId, t.from, t.to, t.amount)

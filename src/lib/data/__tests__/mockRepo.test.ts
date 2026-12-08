@@ -96,6 +96,18 @@ describe('mockRepo', () => {
     await expect(repo.undoPayment(payment.id)).rejects.toMatchObject({ code: 'not_found' })
   })
 
+  it('keeps a stop\'s ideas until it is renamed, even on a closed trip', async () => {
+    const repo = createMockRepo(undefined)
+    const ideas = { places: ['Amber Fort'], food: ['Ghewar'], travelTip: 'Go early.' }
+    const [, stop] = await repo.listStops('demo')
+    await repo.closeTrip('demo')
+    await repo.saveStopSuggestions(stop.id, ideas)
+    expect((await repo.listStops('demo'))[1]).toMatchObject({ suggestions: ideas, version: stop.version })
+    await repo.reopenTrip('demo')
+    await repo.upsertStop('demo', { ...(await repo.listStops('demo'))[1], name: 'Agra' })
+    expect((await repo.listStops('demo'))[1].suggestions).toBeNull()
+  })
+
   it('sets and clears the caller\'s UPI ID', async () => {
     const repo = createMockRepo(undefined)
     await repo.setMyUpi('demo', 'aman@okbank')
