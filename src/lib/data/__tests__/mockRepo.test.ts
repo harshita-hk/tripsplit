@@ -83,6 +83,19 @@ describe('mockRepo', () => {
     expect((await repo.listActivity('demo'))[0].kind).toBe('payment_recorded')
   })
 
+  it('remembers who marked a payment, and undoing it restores the balance', async () => {
+    const repo = createMockRepo(undefined)
+    await repo.recordPayment('demo', { from: 'm-karan', to: 'm-aman', amount: 290000 })
+    const [payment] = await repo.listPayments('demo')
+    expect(payment.recordedBy).toBe('m-aman')
+    await repo.undoPayment(payment.id)
+    expect(await repo.listPayments('demo')).toEqual([])
+    const net = netBalances(await repo.listMembers('demo'), await repo.listExpenses('demo'), [])
+    expect(settle(net)).toHaveLength(3)
+    expect((await repo.listActivity('demo'))[0].kind).toBe('payment_undone')
+    await expect(repo.undoPayment(payment.id)).rejects.toMatchObject({ code: 'not_found' })
+  })
+
   it('sets and clears the caller\'s UPI ID', async () => {
     const repo = createMockRepo(undefined)
     await repo.setMyUpi('demo', 'aman@okbank')

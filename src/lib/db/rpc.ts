@@ -5,6 +5,7 @@ import type { Tables } from './types'
 export type DbErrorCode =
   | 'conflict'
   | 'not_admin'
+  | 'not_allowed'
   | 'not_member'
   | 'ineligible'
   | 'sum_mismatch'
@@ -16,6 +17,7 @@ export type DbErrorCode =
 const KNOWN: readonly DbErrorCode[] = [
   'conflict',
   'not_admin',
+  'not_allowed',
   'not_member',
   'ineligible',
   'sum_mismatch',
@@ -27,6 +29,7 @@ const KNOWN: readonly DbErrorCode[] = [
 export const ERROR_MESSAGES: Record<DbErrorCode, string> = {
   conflict: 'Someone else just changed this — we refreshed it. Please review and try again.',
   not_admin: 'Only a trip admin can do that.',
+  not_allowed: 'Only the people involved or an admin can undo that.',
   not_member: "You're not a member of this trip.",
   ineligible: "Some selected people hadn't joined yet (or had already left) on that date. Ask an admin to include them.",
   sum_mismatch: "The amounts don't add up to the total.",
@@ -164,4 +167,5 @@ export const rpc = {
 
   recordPayment: (c: SupabaseClient, tripId: string, from: string, to: string, amount: number) =>
     call<string>(c, 'record_payment', { p_trip: tripId, p_from: from, p_to: to, p_amount: amount }),
+  undoPayment: (c: SupabaseClient, paymentId: string) => call<void>(c, 'undo_payment', { p_payment: paymentId }),
 }

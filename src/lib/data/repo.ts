@@ -17,6 +17,7 @@ export type RepoErrorCode =
   | 'conflict'
   | 'not_member'
   | 'not_admin'
+  | 'not_allowed'
   | 'ineligible'
   | 'sum_mismatch'
   | 'trip_closed'
@@ -27,6 +28,7 @@ const MESSAGES: Record<RepoErrorCode, string> = {
   conflict: 'Someone else just changed this — showing the latest.',
   not_member: 'You are not a member of this trip.',
   not_admin: 'Only a trip admin can do that.',
+  not_allowed: 'Only the people involved or an admin can undo that.',
   ineligible: 'Someone selected was not on the trip that day. Ask an admin to include them.',
   sum_mismatch: 'Shares do not add up to the total.',
   trip_closed: 'This trip is closed. Reopen it to make changes.',
@@ -79,6 +81,8 @@ export interface TripRepo {
 
   /** allowed on closed trips: settling up happens after closing */
   recordPayment(tripId: string, transfer: Transfer): Promise<void>
+  /** allowed for whoever marked it, the payer, the payee or an admin */
+  undoPayment(paymentId: string): Promise<void>
   /** sets only the caller's own UPI ID; null clears it */
   setMyUpi(tripId: string, vpa: string | null): Promise<void>
 

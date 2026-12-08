@@ -87,8 +87,8 @@ export type Database = {
         Relationships: []
       }
       settlements_paid: {
-        Row: { amount_minor: number; from_member: string; id: string; paid_at: string; to_member: string; trip_id: string }
-        Insert: { amount_minor: number; from_member: string; id?: string; paid_at?: string; to_member: string; trip_id: string }
+        Row: { amount_minor: number; from_member: string; id: string; paid_at: string; recorded_by: string | null; to_member: string; trip_id: string }
+        Insert: { amount_minor: number; from_member: string; id?: string; paid_at?: string; recorded_by?: string | null; to_member: string; trip_id: string }
         Update: Partial<Database["public"]["Tables"]["settlements_paid"]["Insert"]>
         Relationships: []
       }
@@ -181,6 +181,7 @@ export type Database = {
       record_payment: { Args: { p_amount: number; p_from: string; p_to: string; p_trip: string }; Returns: string }
       renormalise_stops: { Args: { p_trip: string }; Returns: undefined }
       reopen_trip: { Args: { p_trip: string }; Returns: undefined }
+      undo_payment: { Args: { p_payment: string }; Returns: undefined }
       save_expense: {
         Args: {
           p_amount: number

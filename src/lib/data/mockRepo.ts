@@ -385,8 +385,22 @@ export function createMockRepo(
         const known = (id: string) => r.members.some((m) => m.id === id)
         if (!Number.isInteger(amount) || amount <= 0 || from === to || !known(from) || !known(to))
           throw new RepoError('invalid')
-        r.payments = [...(r.payments ?? []), { id: newId(), from, to, amount, paidAt: now().toISOString() }]
+        r.payments = [
+          ...(r.payments ?? []),
+          { id: newId(), from, to, amount, paidAt: now().toISOString(), recordedBy: me(r).id },
+        ]
         log(r, 'payment_recorded', { from, to, amount_minor: amount })
+      })
+    },
+    async undoPayment(paymentId) {
+      write((db) => {
+        const r = findBy(db, (x) => !!x.payments?.some((p) => p.id === paymentId))
+        const payment = r.payments!.find((p) => p.id === paymentId)!
+        const caller = me(r)
+        const involved = [payment.recordedBy, payment.from, payment.to].includes(caller.id)
+        if (caller.role !== 'admin' && !involved) throw new RepoError('not_allowed')
+        r.payments = r.payments!.filter((p) => p.id !== paymentId)
+        log(r, 'payment_undone', { from: payment.from, to: payment.to, amount_minor: payment.amount })
       })
     },
     async setMyUpi(tripId, vpa) {

@@ -172,6 +172,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
         to: r.to_member,
         amount: r.amount_minor,
         paidAt: r.paid_at,
+        recordedBy: r.recorded_by,
       }))
     },
     async listActivity(tripId) {
@@ -276,6 +277,7 @@ export function createSupabaseRepo(getClient: () => SupabaseClient = createBrows
       run(async () => {
         await rpc.recordPayment(db(), tripId, t.from, t.to, t.amount)
       }),
+    undoPayment: (paymentId) => run(() => rpc.undoPayment(db(), paymentId)),
     setMyUpi: (tripId, vpa) =>
       run(async () => {
         must(await db().rpc('set_my_upi', { p_trip: tripId, p_vpa: vpa ?? '' }))

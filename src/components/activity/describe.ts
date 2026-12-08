@@ -55,6 +55,8 @@ export function describeActivity(
       return `made ${member('member')} ${p.role === 'admin' ? 'an admin' : 'a member'}`
     case 'payment_recorded':
       return `recorded ${member('from')} paying ${member('to')}${money}`
+    case 'payment_undone':
+      return `undid ${member('from')} paying ${member('to')}${money}`
     default:
       return 'made a change'
   }

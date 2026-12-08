@@ -86,7 +86,12 @@ export type JoinPreview = {
 }
 
 /** A settlement someone marked as paid. */
-export type Payment = Transfer & { id: string; paidAt: string }
+export type Payment = Transfer & {
+  id: string
+  paidAt: string
+  /** member who marked it; null or missing for payments recorded before this was stored */
+  recordedBy?: string | null
+}
 
 export type Activity = {
   id: string
