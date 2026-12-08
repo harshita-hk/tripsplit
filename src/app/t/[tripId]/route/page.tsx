@@ -51,6 +51,10 @@ export default function RoutePage() {
   // looked up by id so the sheet shows what was just saved
   const ideasStop = stops.find((s) => s.id === ideasFor)
 
+  // suggestions rank nearest to a neighbouring stop's position
+  const coordsOf = (s?: { lat?: number | null; lng?: number | null }) =>
+    s?.lat != null && s?.lng != null ? { lat: s.lat, lng: s.lng } : null
+
   const insertAt = (index: number) => {
     const prev = stops[index - 1]
     const next = stops[index]
@@ -59,6 +63,7 @@ export default function RoutePage() {
       position: positionBetween(prev.position, next.position),
       after: prev.name,
       before: next.name,
+      bias: coordsOf(prev),
     })
   }
 
@@ -146,7 +151,15 @@ export default function RoutePage() {
                         stop={stop}
                         end={end}
                         readOnly={readOnly}
-                        onEdit={() => setDraft({ kind: 'edit', stop, removable: end === null, hasLeg: i > 0 })}
+                        onEdit={() =>
+                          setDraft({
+                            kind: 'edit',
+                            stop,
+                            removable: end === null,
+                            hasLeg: i > 0,
+                            bias: coordsOf(stops[i - 1]) ?? coordsOf(stop),
+                          })
+                        }
                         onIdeas={() => setIdeasFor(stop.id)}
                       />
                     </Fragment>

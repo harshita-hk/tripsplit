@@ -8,14 +8,16 @@ import { Field } from '@/components/shared/Field'
 import { accentCta, field } from '@/components/shared/ui'
 import { useTripMutation } from '@/hooks/useTripMutation'
 import type { Stop, TravelMode } from '@/lib/data'
-import { geocode } from '@/lib/geo/geocode'
+import { geocode, type LatLng } from '@/lib/geo/geocode'
 import { appendNote } from '@/lib/route/ideas'
 import { ModePicker } from './ModePicker'
+import { PlaceSearchInput } from './PlaceSearchInput'
 import { StopSuggestions } from './StopSuggestions'
 
+/** `bias` is where place suggestions should rank nearest: the previous stop's position, when known. */
 export type StopDraft =
-  | { kind: 'edit'; stop: Stop; removable: boolean; hasLeg: boolean }
-  | { kind: 'new'; position: number; after: string; before: string }
+  | { kind: 'edit'; stop: Stop; removable: boolean; hasLeg: boolean; bias?: LatLng | null }
+  | { kind: 'new'; position: number; after: string; before: string; bias?: LatLng | null }
 
 export function StopSheet({
   tripId,
@@ -33,6 +35,8 @@ export function StopSheet({
   // moves on when an idea is added to the notes, so saving the form afterwards is not a conflict
   const [stop, setStop] = useState(draft.kind === 'edit' ? draft.stop : null)
   const [name, setName] = useState(stop?.name ?? '')
+  // set when a suggestion is chosen; only valid while the text still matches it
+  const [picked, setPicked] = useState<{ name: string; lat: number; lng: number } | null>(null)
   const [arriveAt, setArriveAt] = useState(stop?.arriveAt ?? '')
   const [departAt, setDepartAt] = useState(stop?.departAt ?? '')
   const [notes, setNotes] = useState(stop?.notes ?? '')
@@ -45,8 +49,9 @@ export function StopSheet({
     mutation.mutate(
       async (r) => {
         // look the place up for the map; a failed lookup saves the stop without a position
+        const chosen = picked && name.trim() === picked.name ? picked : null
         const located = stop?.lat != null && name.trim() === stop.name
-        const found = located ? { lat: stop.lat, lng: stop.lng } : await geocode(name)
+        const found = chosen ?? (located ? { lat: stop.lat, lng: stop.lng } : await geocode(name))
         return r.upsertStop(tripId, {
           id: stop?.id ?? null,
           version: stop?.version ?? null,
@@ -82,7 +87,14 @@ export function StopSheet({
     >
       <form onSubmit={save} className="flex flex-col gap-4">
         <Field label="Place">
-          <Input autoFocus required value={name} onChange={(e) => setName(e.target.value)} className={field} />
+          <PlaceSearchInput
+            autoFocus
+            value={name}
+            onChange={setName}
+            onSelect={(place) => setPicked({ name: place.name, lat: place.lat, lng: place.lng })}
+            bias={draft.bias ?? undefined}
+            inputClassName={field}
+          />
         </Field>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Arrive">

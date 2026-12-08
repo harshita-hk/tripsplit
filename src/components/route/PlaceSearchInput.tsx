@@ -53,11 +53,13 @@ export function PlaceSearchInput({
   const [status, setStatus] = useState<Status>('idle')
   const [results, setResults] = useState<PlaceResult[]>([])
   const [active, setActive] = useState(-1)
+  const touched = useRef(false) // no search until the user types: an existing value must not pop the list open
   const skipNext = useRef(false) // set after choosing a suggestion so its text does not trigger a new search
   const biasLat = bias?.lat
   const biasLng = bias?.lng
 
   useEffect(() => {
+    if (!touched.current) return
     if (skipNext.current) {
       skipNext.current = false
       return
@@ -133,10 +135,10 @@ export function PlaceSearchInput({
         value={value}
         className={inputClassName}
         onChange={(e) => {
+          touched.current = true
           onChange(e.target.value)
           setOpen(true)
         }}
-        onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
       />
@@ -146,7 +148,7 @@ export function PlaceSearchInput({
           onMouseDown={(e) => e.preventDefault()}
           className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md"
         >
-          <ul id={listId} role="listbox" aria-label={`${label} suggestions`} className="max-h-64 overflow-y-auto p-1">
+          <ul id={listId} role="listbox" aria-label="Suggested places" className="max-h-64 overflow-y-auto p-1">
             {results.map((place, i) => {
               const Icon = KIND_ICON[place.kind]
               return (

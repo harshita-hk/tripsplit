@@ -81,6 +81,7 @@ To see collaboration, open the invite link from the People tab in another browse
 
 ### Extras
 - **Route map** (Leaflet and OpenStreetMap, no API key).
+- **Place search**: the stop's Place field suggests places as you type (Photon on OpenStreetMap data, no API key, ranked near the previous stop). Picking one saves its exact coordinates for the map and Google Maps links; free text still works, and the lookup falls back to Nominatim.
 - **Open the whole route or any leg in Google Maps (no API key)**, and view any stop there.
 - **Mark a settlement as paid**, with a confirmation step. It updates balances and the remaining plan, and can be undone.
 - **UPI pay links** on INR trips, once the person being paid has saved their UPI ID.
@@ -123,7 +124,7 @@ Desktop route, with the timeline beside the map:
 | UI | [Tailwind CSS](https://tailwindcss.com), [shadcn/ui](https://ui.shadcn.com) (`shadcn`), [Base UI](https://base-ui.com), `class-variance-authority`, `cn`, `tw-animate-css`, [Lucide](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski), `next-themes` |
 | Drag and drop | [dnd kit](https://dndkit.com) |
 | Charts | [Recharts](https://recharts.org) |
-| Map | [Leaflet](https://leafletjs.com), `react-leaflet`; tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), place lookup by [Nominatim](https://nominatim.org) |
+| Map | [Leaflet](https://leafletjs.com), `react-leaflet`; tiles from [OpenStreetMap](https://www.openstreetmap.org/copyright), place search by [Photon](https://photon.komoot.io), lookup fallback by [Nominatim](https://nominatim.org) |
 | Other | `qrcode.react`, `@google/genai` (optional suggestions), Plus Jakarta Sans font |
 | Tests and tooling | [Vitest](https://vitest.dev), [Playwright](https://playwright.dev), ESLint |
 | Hosting | [Vercel](https://vercel.com) |
