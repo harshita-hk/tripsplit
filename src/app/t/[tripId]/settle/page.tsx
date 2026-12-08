@@ -26,6 +26,7 @@ export default function SettlePage() {
   const payments = usePayments(tripId)
   const mutation = useTripMutation(tripId)
   const [confirming, setConfirming] = useState<Transfer | null>(null)
+  const [saving, setSaving] = useState<Transfer | null>(null)
   const [othersToggled, setOthersToggled] = useState<boolean | null>(null)
   const [explaining, setExplaining] = useState(false)
   if (!trip || !me) return null
@@ -181,11 +182,16 @@ export default function SettlePage() {
               <Button
                 className={accentCta}
                 disabled={mutation.isPending}
-                onClick={() =>
-                  mutation.mutate((r) => r.recordPayment(tripId, asking), { onSuccess: () => setConfirming(null) })
-                }
+                onClick={() => {
+                  const marked = confirming
+                  setSaving(marked)
+                  mutation.mutate((r) => r.recordPayment(tripId, asking), {
+                    // the row can disappear first and another dialog be open by now: close only this one
+                    onSuccess: () => setConfirming((current) => (current === marked ? null : current)),
+                  })
+                }}
               >
-                {mutation.isPending ? 'Saving…' : 'Mark as paid'}
+                {mutation.isPending && saving === confirming ? 'Saving…' : 'Mark as paid'}
               </Button>
             </>
           )}

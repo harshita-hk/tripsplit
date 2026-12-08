@@ -58,3 +58,19 @@ test('the admin closes and reopens the trip from the trip menu', async ({ page }
   await page.getByRole('menuitem', { name: 'Reopen trip' }).click()
   await expect(page.getByText('Trip open — numbers update as expenses are added')).toBeVisible()
 })
+
+test('a slow save does not close the next confirm dialog', async ({ page }) => {
+  const base = await openDemo(page)
+  // payments reload first, so the first dialog is gone while its save is still finishing
+  await page.route('**/rest/v1/expenses*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000))
+    await route.continue()
+  })
+  await page.goto(`${base}/settle`)
+  await markReceived(page, 'Karan', '₹2,900')
+  await row(page, 'Riya pays you ₹1,700').getByRole('button', { name: 'Mark received' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Mark ₹1,700 from Riya to Aman as paid?')
+  await expect(dialog.getByRole('button', { name: 'Mark as paid' })).toBeEnabled()
+  await expect(dialog).toContainText('Mark ₹1,700 from Riya to Aman as paid?')
+})
