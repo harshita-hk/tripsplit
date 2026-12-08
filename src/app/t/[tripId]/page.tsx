@@ -88,7 +88,7 @@ export default function TripHome() {
                   payment{toSettle === 1 ? '' : 's'} to settle
                 </p>
                 <Link
-                  href={`/t/${tripId}/summary`}
+                  href={`/t/${tripId}/settle`}
                   className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground"
                 >
                   Settle up

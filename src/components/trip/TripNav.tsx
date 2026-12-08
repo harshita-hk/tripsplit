@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChartPie, House, MapPinned, Receipt, Route, Users } from 'lucide-react'
+import { ChartPie, HandCoins, House, MapPinned, Receipt, Route, Users } from 'lucide-react'
 import { MemberAvatar } from '@/components/shared/MemberAvatar'
 import type { TripMember } from '@/lib/data'
 import { cn } from '@/lib/utils'
@@ -15,11 +15,15 @@ const TABS = [
   { path: '/summary', label: 'Summary', Icon: ChartPie },
 ]
 
+/** Side navigation only: on phones Home and Summary link to it. */
+const SIDE_TABS = [...TABS.slice(0, -1), { path: '/settle', label: 'Settle up', Icon: HandCoins }, ...TABS.slice(-1)]
+
 /** Bottom pill tabs on phones, side navigation from `lg` up. */
 export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: string; me: TripMember }) {
   const pathname = usePathname()
   const base = `/t/${tripId}`
-  const items = TABS.map((t) => ({ ...t, href: base + t.path, active: pathname === base + t.path }))
+  const toItems = (tabs: typeof TABS) =>
+    tabs.map((t) => ({ ...t, href: base + t.path, active: pathname === base + t.path }))
 
   return (
     <>
@@ -28,7 +32,7 @@ export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: st
         className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
       >
         <ul className="mx-auto flex max-w-md justify-between rounded-full border bg-card p-1 shadow-lg">
-          {items.map(({ href, label, Icon, active }) => (
+          {toItems(TABS).map(({ href, label, Icon, active }) => (
             <li key={href} className="flex-1">
               <Link
                 href={href}
@@ -53,7 +57,7 @@ export function TripNav({ tripId, tripName, me }: { tripId: string; tripName: st
           </span>
           <span className="text-lg font-extrabold">TripSplit</span>
         </Link>
-        {items.map(({ href, label, Icon, active }) => (
+        {toItems(SIDE_TABS).map(({ href, label, Icon, active }) => (
           <Link
             key={href}
             href={href}
