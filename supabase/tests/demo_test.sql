@@ -39,6 +39,12 @@ begin
   assert (select position from public.stops where trip_id = t1 and name = 'Ajmer') = 1.5, 'Ajmer fractional';
   assert (select count(*) from public.stops where trip_id = t1 and (lat is null or lng is null)) = 0, 'all stops geocoded';
 
+  assert (select count(*) from public.stops where trip_id = t1 and suggestions_at is not null
+          and jsonb_array_length(suggestions -> 'places') > 0 and jsonb_array_length(suggestions -> 'food') > 0
+          and char_length(suggestions ->> 'travelTip') between 1 and 200) = 5, 'every stop has ideas';
+  -- the ready-made ideas pass the same validation as saved ones
+  perform public.save_stop_suggestions(id, suggestions) from public.stops where trip_id = t1;
+
   -- late joiner and money
   select id into v_neha from public.members where trip_id = t1 and display_name = 'Neha';
   assert (select (joined_at at time zone 'Asia/Kolkata')::date from public.members where id = v_neha) = v_start + 3, 'Neha joined day 4 (IST)';
